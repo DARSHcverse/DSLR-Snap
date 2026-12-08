@@ -60,6 +60,19 @@ export function safeNext(next: unknown, fallback = "/account"): string {
   return typeof next === "string" && /^\/(?![/\\])[^\s\\\u0000-\u001f\u007f]*$/.test(next) ? next : fallback;
 }
 
+/**
+ * The app's Upgrade button sends someone through checkout from /app/sign-in. Checkout may only
+ * return to that page (with its own query), never anywhere else; anything else gives null.
+ */
+export function appSignInReturn(back: unknown): string | null {
+  const path = safeNext(back, "");
+  if (!path.startsWith("/app/sign-in?")) return null;
+  const q = new URLSearchParams(path.slice("/app/sign-in?".length));
+  if (!isChallenge(q.get("challenge")) || !isState(q.get("state"))) return null;
+  const keep = new URLSearchParams({ challenge: q.get("challenge")!, state: q.get("state")!, name: cleanDeviceName(q.get("name")) });
+  return `/app/sign-in?${keep}`;
+}
+
 export interface SubscriptionRow {
   status: string;
   plan: PlanId | null;

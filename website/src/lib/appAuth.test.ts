@@ -10,6 +10,7 @@ import {
   licenceExpiry,
   makeSignInCode,
   pkceMatches,
+  appSignInReturn,
   safeNext,
   signLicence,
   signTrial,
@@ -152,5 +153,19 @@ describe("free (complimentary) access", () => {
 
   it("a paying customer keeps their paid plan; free access never replaces it", () => {
     expect(withComplimentary(paid, { active: true, until: null, devices: 2 }, now)).toEqual({ ...paid, complimentary: false });
+  });
+});
+
+describe("appSignInReturn", () => {
+  const challenge = "a".repeat(43);
+  const state = "b".repeat(22);
+  it("keeps the app sign-in page and its PKCE details, dropping anything else", () => {
+    const back = `/app/sign-in?challenge=${challenge}&state=${state}&name=Booth&upgrade=1&evil=x`;
+    expect(appSignInReturn(back)).toBe(`/app/sign-in?challenge=${challenge}&state=${state}&name=Booth`);
+  });
+  it("refuses other pages, other sites and broken links", () => {
+    for (const bad of ["/account", "https://evil.com/app/sign-in?x", "//evil.com/app/sign-in?", `/app/sign-in?challenge=short&state=${state}`, undefined, 42]) {
+      expect(appSignInReturn(bad)).toBeNull();
+    }
   });
 });

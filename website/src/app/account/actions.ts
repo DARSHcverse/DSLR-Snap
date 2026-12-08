@@ -7,7 +7,7 @@ import { saveSiteEvent, siteEvent } from "@/lib/siteEvents";
 import { after } from "next/server";
 import { appUrl, stripeConfig } from "@/lib/config";
 import type { PlanId } from "@/lib/plans";
-import { deviceLimit } from "@/lib/appAuth";
+import { appSignInReturn, deviceLimit } from "@/lib/appAuth";
 import { DELETE_CONFIRMATION, deleteAccount, devicesFor, entitlementFor } from "@/lib/account";
 import { emailAccountDeleted, emailExtraComputers } from "@/lib/email/lifecycle";
 import { setUpdatesForUser } from "@/lib/email/preferences";
@@ -25,9 +25,11 @@ async function requireUser() {
 export async function startCheckout(form: FormData): Promise<void> {
   const user = await requireUser();
   const plan = form.get("plan") as PlanId;
+  // From the app's Upgrade button: come back to the app's sign-in page, which hands the plan to the booth.
+  const fromApp = appSignInReturn(form.get("back"));
   if (!stripeConfig || (plan !== "monthly" && plan !== "yearly")) redirect("/account/billing?error=billing");
-  if ((await entitlementFor(user.id)).active) return openBillingPortal();
-  const started = await siteEvent(await headers(), { name: "checkout_started", label: plan, path: "/account/billing" });
+  if ((await entitlementFor(user.id)).active) return fromApp ? redirect(fromApp) : openBillingPortal();
+  const started = await siteEvent(await headers(), { name: "checkout_started", label: plan, path: fromApp ? "/app/sign-in" : "/account/billing" });
   after(() => saveSiteEvent(started));
 
   const session = await stripe().checkout.sessions.create({
@@ -41,8 +43,8 @@ export async function startCheckout(form: FormData): Promise<void> {
     adaptive_pricing: { enabled: false },
     automatic_tax: { enabled: stripeConfig.automaticTax },
     ...(stripeConfig.automaticTax ? { customer_update: { address: "auto" as const } } : {}),
-    success_url: `${appUrl}/account/billing?checkout=done`,
-    cancel_url: `${appUrl}/account/billing?tab=plan`,
+    success_url: fromApp ? `${appUrl}${fromApp}&checkout=done` : `${appUrl}/account/billing?checkout=done`,
+    cancel_url: fromApp ? `${appUrl}${fromApp}&upgrade=1` : `${appUrl}/account/billing?tab=plan`,
   });
   redirect(session.url ?? "/account/billing?error=billing");
 }
