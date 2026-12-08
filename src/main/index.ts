@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, safeStorage, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, safeStorage, screen, shell } from 'electron'
 import { execFile } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -19,6 +19,7 @@ import { resolveCameraDriver, resolvePrinterDriver } from './detectDevices'
 import { PinLock } from './security/PinLock'
 import { type RemoteAction, RemoteServer, type RemoteStatus } from './remote/RemoteServer'
 import { thumbPathFor } from './sessionFiles'
+import { stationDeps } from './remote/station'
 import { analyzeShot } from './camera/analyzeShot'
 import { applyExposure, readExposure, withFlashSafeShutters } from './camera/applyExposure'
 import type { CameraAdapter } from './camera/CameraAdapter'
@@ -763,6 +764,18 @@ function registerIpc(): void {
     await applyRemote()
     return remoteInfo()
   })
+  handle('stationInfo', () => stationInfo())
+  handle('stationSetEnabled', async (on: boolean) => {
+    db.setSetting('station', JSON.stringify({ ...stationSettings(), enabled: !!on }))
+    await applyRemote()
+    return stationInfo()
+  })
+  handle('stationNewLink', async () => {
+    db.setSetting('station', JSON.stringify({ ...stationSettings(), key: randomBytes(16).toString('hex') }))
+    await applyRemote()
+    return stationInfo()
+  })
+  handle('stationOpenScreen', () => openStationScreen())
   handle('remoteNewLink', async () => {
     db.setSetting('remote', JSON.stringify({ ...remoteSettings(), key: randomBytes(16).toString('hex') }))
     await applyRemote()
@@ -869,15 +882,86 @@ async function remoteThumb(sessionId: string): Promise<Buffer | null> {
   return existsSync(thumb) ? readFileSync(thumb) : null
 }
 
+// ---------- sharing station (guests' tablet or second screen) ----------
+let stationWin: BrowserWindow | null = null
+
+function stationSettings(): { enabled: boolean; key: string } {
+  const saved = db.getSetting('station')
+  if (saved) return JSON.parse(saved)
+  const fresh = { enabled: false, key: randomBytes(16).toString('hex') }
+  db.setSetting('station', JSON.stringify(fresh))
+  return fresh
+}
+
+const station = stationDeps({
+  activeEvent: () => {
+    const id = db.getActiveEventId()
+    return id ? db.getEvent(id) : undefined
+  },
+  sessions: (eventId) => db.listSessions(eventId, 200),
+  session: (id) => db.getSession(id),
+  licensed: () => account.state().mode === 'licensed',
+  addGuestEmail: (s, email, marketing) => {
+    db.addGuestContact(s.eventId, s.id, email, marketing)
+    void guestMailer.flush()
+  }
+})
+
+/** One small server on the venue network serves both the operator remote (/r/) and the sharing station (/s/). */
 async function applyRemote(): Promise<void> {
   const cfg = remoteSettings()
-  if (!cfg.enabled) {
+  const st = stationSettings()
+  if (!cfg.enabled && !st.enabled) {
     await remote?.stop()
+    stationWin?.close()
     return
   }
-  remote ??= new RemoteServer({ status: remoteStatus, act: remoteAct, thumb: remoteThumb }, cfg.key)
-  remote.setKey(cfg.key)
+  remote ??= new RemoteServer({ status: remoteStatus, act: remoteAct, thumb: remoteThumb }, null)
+  remote.setKey(cfg.enabled ? cfg.key : null)
+  remote.setStation(station, st.enabled ? st.key : null)
+  if (!st.enabled) stationWin?.close()
   if (!remote.port) await remote.start(REMOTE_PORT).catch(() => remote!.start(0)) // port taken: any free one
+}
+
+async function stationInfo(): Promise<{ enabled: boolean; url?: string; qr?: string; problem?: string; screens: number }> {
+  const st = stationSettings()
+  const screens = screen.getAllDisplays().length
+  if (!st.enabled) return { enabled: false, screens }
+  const ip = lanAddress()
+  if (!remote?.port) return { enabled: true, screens, problem: "The sharing station couldn't start. Turn it off and on again." }
+  if (!ip) return { enabled: true, screens, problem: 'Not on a network, so a tablet can\u2019t reach it. A second screen plugged into this computer still works.' }
+  const url = `http://${ip}:${remote.port}/s/${st.key}`
+  return { enabled: true, url, screens, qr: await QRCode.toDataURL(url, { margin: 1, width: 360 }) }
+}
+
+/** Shows the station full screen on a second display plugged into this computer. */
+function openStationScreen(): void {
+  const st = stationSettings()
+  if (!st.enabled || !remote?.port) throw new Error('Turn on the sharing station first.')
+  const main = win ? screen.getDisplayMatching(win.getBounds()) : screen.getPrimaryDisplay()
+  const other = screen.getAllDisplays().find((d) => d.id !== main.id)
+  if (!other) throw new Error('Plug in a second screen first (and set Windows to "Extend these displays").')
+  if (stationWin && !stationWin.isDestroyed()) {
+    stationWin.setBounds(other.bounds)
+    stationWin.show()
+    return
+  }
+  stationWin = new BrowserWindow({
+    ...other.bounds,
+    fullscreen: true,
+    autoHideMenuBar: true,
+    backgroundColor: '#0b0b0f',
+    title: 'DSLR Snap · Your photos',
+    // A plain web page from our own server: no preload, no Node, nothing of the app reachable.
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
+  })
+  const url = `http://127.0.0.1:${remote.port}/s/${st.key}`
+  stationWin.webContents.on('will-navigate', (e, to) => {
+    if (!to.startsWith(url)) e.preventDefault()
+  })
+  stationWin.webContents.setWindowOpenHandler(() => ({ action: 'deny' }))
+  stationWin.on('closed', () => (stationWin = null))
+  void stationWin.loadURL(url)
 }
 
 async function remoteInfo(): Promise<{ enabled: boolean; url?: string; qr?: string; problem?: string }> {

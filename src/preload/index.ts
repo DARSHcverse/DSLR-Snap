@@ -13,7 +13,7 @@ const methods = [
   'getDeviceSettings', 'saveDeviceSettings', 'saveCameraPresets', 'detectPrinters', 'openPrinterPreferences', 'setupStripCutting', 'reconnectCamera', 'getDevices',
   'getExposure', 'setExposure', 'applyExposure', 'testShot',
   'duplicateEvent', 'eventStats', 'exportEventPhotos', 'hasPin', 'verifyPin', 'setPin',
-  'listPrintJobs', 'retryPrintJob', 'cancelPrintJob', 'markPrintJobPrinted', 'testPrint', 'newPaperRoll', 'eventGalleryLink', 'diskFree', 'remoteInfo', 'remoteSetEnabled', 'remoteNewLink', 'setPaused', 'setBoothShowing', 'appInfo', 'quit',
+  'listPrintJobs', 'retryPrintJob', 'cancelPrintJob', 'markPrintJobPrinted', 'testPrint', 'newPaperRoll', 'eventGalleryLink', 'diskFree', 'remoteInfo', 'remoteSetEnabled', 'remoteNewLink', 'stationInfo', 'stationSetEnabled', 'stationNewLink', 'stationOpenScreen', 'setPaused', 'setBoothShowing', 'appInfo', 'quit',
   'accountState', 'accountSignIn', 'accountUpgrade', 'accountTrialReminder', 'accountRedeemCode', 'accountRefresh', 'accountSignOut', 'openAccountWebsite', 'setupInfo', 'setupSave', 'setupCopy',
   'updateState', 'updateCheck', 'updateInstall'
 ] as const

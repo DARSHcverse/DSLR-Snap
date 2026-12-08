@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
-import type { DeviceSnapshot, RemoteInfo } from '@shared/api'
+import type { DeviceSnapshot, RemoteInfo, StationInfo } from '@shared/api'
 import type { BoothEvent, DeviceSettings, DeviceState, EventStats, PrinterDetection, PrintJob, SessionRecord } from '@shared/types'
 import AccountTab, { TrialStrip, useAccount } from './Account'
 import CameraSetup from './CameraSetup'
@@ -200,6 +200,7 @@ function DevicesTab({ devices }: { devices: DeviceSnapshot | null }) {
         <p className="muted small">GoPro HERO9–12. Plug it in by USB and switch it on; it's found automatically within a few seconds, no GoPro app needed. Use a memory card with space and keep it charging.</p>
       </div>
       <PhoneRemoteCard />
+      <SharingStationCard />
       <PedalCard settings={s} save={save} />
       <div className="card">
         <h3>Booth lock</h3>
@@ -271,6 +272,52 @@ function PedalCard({ settings, save }: { settings: DeviceSettings; save: (s: Dev
       <p className="muted small">
         Any USB foot pedal or Bluetooth presentation clicker works: they act like a key. One press starts a photo session, a video message or a 360 spin from the start screen; on the final screen it goes back to the start. Presses during a countdown or spin are ignored. The phone remote has a Start button too.
       </p>
+    </div>
+  )
+}
+
+/** A photo wall for guests on a tablet (venue Wi-Fi) or a second screen: they find their photo and take it home. */
+function SharingStationCard() {
+  const [info, setInfo] = useState<StationInfo | null>(null)
+  const [msg, setMsg] = useState<string | null>(null)
+  useEffect(() => void window.booth.stationInfo().then(setInfo), [])
+  const run = (p: Promise<StationInfo>) => {
+    setMsg(null)
+    return p.then(setInfo).catch((e) => setMsg(message(e)))
+  }
+  return (
+    <div className="card">
+      <h3>Sharing station</h3>
+      <label className="check">
+        <input type="checkbox" checked={!!info?.enabled} onChange={(e) => run(window.booth.stationSetEnabled(e.target.checked))} />
+        Show guests a wall of this event's photos
+      </label>
+      <p className="muted small">
+        Guests tap their photo and scan its QR code, or have it emailed. It only shows the running event, and can't control the booth.
+        Put it on a tablet on the same Wi-Fi, or on a second screen plugged into this computer.
+      </p>
+      {info?.enabled && (
+        <>
+          <div className="row">
+            <button className="btn" disabled={(info.screens ?? 1) < 2} onClick={() => window.booth.stationOpenScreen().catch((e) => setMsg(message(e)))}>
+              Show on second screen
+            </button>
+            {(info.screens ?? 1) < 2 && <span className="muted small">No second screen found.</span>}
+          </div>
+          {info.url && (
+            <div className="row host-link">
+              <img src={info.qr} alt="QR code to open the sharing station on a tablet" />
+              <div className="field">
+                <span className="muted small">On the tablet, scan this or type the address into the browser:</span>
+                <code className="small">{info.url}</code>
+                <button className="btn small" onClick={() => confirm('Make a new link? Tablets using the old one stop working.') && run(window.booth.stationNewLink())}>New link</button>
+              </div>
+            </div>
+          )}
+        </>
+      )}
+      {info?.problem && <p className="warn small">{info.problem}</p>}
+      {msg && <p className="warn small">{msg}</p>}
     </div>
   )
 }

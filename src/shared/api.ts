@@ -42,6 +42,11 @@ export interface RemoteInfo {
   problem?: string
 }
 
+/** The guests' sharing station: a tablet link (url + QR) and how many screens this computer has. */
+export interface StationInfo extends RemoteInfo {
+  screens: number
+}
+
 export interface DeviceSnapshot {
   camera: CameraStatus
   printer: PrinterStatus
@@ -195,6 +200,12 @@ export interface BoothApi {
   remoteSetEnabled(on: boolean): Promise<RemoteInfo>
   /** Replaces the secret link; phones holding the old one lose access. */
   remoteNewLink(): Promise<RemoteInfo>
+  stationInfo(): Promise<StationInfo>
+  stationSetEnabled(on: boolean): Promise<StationInfo>
+  /** A new link: tablets using the old one stop working. */
+  stationNewLink(): Promise<StationInfo>
+  /** Opens the station full screen on the second display; rejects with the reason if there isn't one. */
+  stationOpenScreen(): Promise<void>
   /** Pause / resume the guest screen (also from the phone remote). */
   setPaused(paused: boolean): Promise<void>
   onPaused(cb: (paused: boolean) => void): () => void
