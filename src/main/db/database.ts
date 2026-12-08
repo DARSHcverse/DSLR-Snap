@@ -91,6 +91,25 @@ export const DEFAULT_DEVICE_SETTINGS: DeviceSettings = {
 }
 
 const now = () => new Date().toISOString()
+
+const HOUR = 3_600_000
+/** Buckets times into local clock hours, filling quiet hours with 0 so a chart shows the gaps. */
+function sessionsByHour(times: number[]): { at: number; sessions: number }[] {
+  if (!times.length) return []
+  const hourOf = (t: number) => {
+    const d = new Date(t)
+    d.setMinutes(0, 0, 0)
+    return d.getTime()
+  }
+  const counts = new Map<number, number>()
+  for (const t of times) counts.set(hourOf(t), (counts.get(hourOf(t)) ?? 0) + 1)
+  const last = Math.max(...counts.keys())
+  const first = Math.max(Math.min(...counts.keys()), last - 47 * HOUR)
+  const out: { at: number; sessions: number }[] = []
+  // Step by local hour (not +1h) so a clock change can't skip or repeat a bucket.
+  for (let at = first; at <= last; at = hourOf(at + HOUR + 60_000)) out.push({ at, sessions: counts.get(at) ?? 0 })
+  return out
+}
 const LOOK_IDS = new Set<string>(LOOKS.map((l) => l.id))
 /** Imported background files are named by these ids, so ids from the renderer can't point elsewhere. */
 export const BACKGROUND_ID = /^bg-[0-9a-f]{12}$/
@@ -361,7 +380,17 @@ export class BoothDatabase {
       .prepare('SELECT u.last_error AS e FROM uploads u JOIN sessions s ON s.id = u.session_id WHERE s.event_id = ? AND u.last_error IS NOT NULL ORDER BY u.next_attempt_at DESC LIMIT 1')
       .get(eventId) as { e: string } | undefined
     const ended = (this.db.prepare("SELECT COUNT(*) AS n FROM sessions WHERE event_id = ? AND status = 'ended'").get(eventId) as { n: number }).n
+    const done = this.db
+      .prepare("SELECT created_at AS at, photo_paths AS photos, gif_path AS gif FROM sessions WHERE event_id = ? AND status = 'complete'")
+      .all(eventId) as { at: string; photos: string; gif: string | null }[]
+    const mail = this.db
+      .prepare('SELECT SUM(sent_at IS NOT NULL) AS sent, SUM(sent_at IS NULL) AS waiting FROM guest_contacts WHERE event_id = ?')
+      .get(eventId) as { sent: number | null; waiting: number | null }
     return {
+      photos: done.reduce((n, s) => n + (JSON.parse(s.photos) as unknown[]).length, 0),
+      gifs: done.filter((s) => s.gif).length,
+      emails: { sent: mail.sent ?? 0, waiting: mail.waiting ?? 0 },
+      hours: sessionsByHour(done.map((s) => Date.parse(s.at))),
       sessions,
       ended,
       prints: {

@@ -459,3 +459,12 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--accent);
 .trial-strip.warn { border-color: var(--busy); background: color-mix(in srgb, var(--busy) 12%, transparent); color: var(--text); }
 .trial-strip.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--text); }
 .trial-strip .btn { flex-shrink: 0; }
+
+/* Photos & stats: event picker and guests-per-hour chart. */
+.stats-head { justify-content: space-between; align-items: center; }
+.stats-head h2 { margin: 0; }
+.hour-chart { display: flex; align-items: stretch; gap: 4px; height: 160px; margin-top: 12px; }
+.hour-col { flex: 1; min-width: 0; display: grid; grid-template-rows: 18px 1fr 18px; justify-items: center; }
+.hour-col .hour-bar { align-self: end; width: 100%; max-width: 36px; background: var(--accent); border-radius: 4px 4px 0 0; }
+.hour-n { color: var(--text); font-variant-numeric: tabular-nums; }
+.hour-label { font-variant-numeric: tabular-nums; }

@@ -17,7 +17,7 @@ const devices: DeviceSnapshot = {
   paper: null,
   gopro: { state: 'disconnected', message: 'Connect a GoPro (HERO9–12) by USB and switch it on.' }
 }
-const stats = { sessions: 0, ended: 0, prints: { sent: 0, pending: 0, failed: 0 }, uploads: { done: 0, pending: 0, failed: 0 } }
+const stats = { sessions: 0, ended: 0, prints: { sent: 0, pending: 0, failed: 0 }, uploads: { done: 0, pending: 0, failed: 0 }, photos: 0, gifs: 0, emails: { sent: 0, waiting: 0 }, hours: [] }
 const base: ReadinessInput = {
   event, templateName: 'Classic strip', devices, stats, diskFreeBytes: 80 * GB,
   account: { mode: 'licensed', message: 'Licensed', signedIn: true, canSignIn: true, email: 'op@example.com' }

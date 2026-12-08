@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { DeviceSnapshot, RemoteInfo } from '@shared/api'
-import type { DeviceSettings, DeviceState, EventStats, PrinterDetection, PrintJob, SessionRecord } from '@shared/types'
+import type { BoothEvent, DeviceSettings, DeviceState, EventStats, PrinterDetection, PrintJob, SessionRecord } from '@shared/types'
 import AccountTab, { TrialStrip, useAccount } from './Account'
 import CameraSetup from './CameraSetup'
 import EventsTab from './Events'
@@ -523,6 +523,9 @@ function PrintsTab() {
 function SessionsTab() {
   const [eventId, setEventId] = useState<string | null>(null)
   const [eventName, setEventName] = useState('')
+  const [events, setEvents] = useState<BoothEvent[]>([])
+  // The event being looked at: the running one until the operator picks a past event.
+  const picked = useRef<string | null>(null)
   const [sessions, setSessions] = useState<SessionRecord[]>([])
   const [stats, setStats] = useState<EventStats | null>(null)
   const [pkg, setPkg] = useState<{ used: number; limit: number } | null>(null)
@@ -531,14 +534,20 @@ function SessionsTab() {
   const [status, setStatus] = useState<string | null>(null)
 
   const load = async () => {
-    const a = await window.booth.getActiveEvent()
-    if (!a) return
-    setEventId(a.event.id)
-    setEventName(a.event.name)
-    setSessions(await window.booth.listSessions(a.event.id))
-    setStats(await window.booth.eventStats(a.event.id))
-    setPkg(a.event.printLimit ? { used: await window.booth.eventPrintCount(a.event.id), limit: a.event.printLimit } : null)
-    setGuestEmails(await window.booth.guestEmailCount(a.event.id))
+    const all = await window.booth.listEvents()
+    setEvents(all)
+    const ev = all.find((e) => e.id === picked.current) ?? (await window.booth.getActiveEvent())?.event
+    if (!ev) return
+    setEventId(ev.id)
+    setEventName(ev.name)
+    setSessions(await window.booth.listSessions(ev.id))
+    setStats(await window.booth.eventStats(ev.id))
+    setPkg(ev.printLimit ? { used: await window.booth.eventPrintCount(ev.id), limit: ev.printLimit } : null)
+    setGuestEmails(await window.booth.guestEmailCount(ev.id))
+  }
+  const pick = (id: string) => {
+    picked.current = id
+    void load()
   }
   useEffect(() => {
     void load()
@@ -560,11 +569,23 @@ function SessionsTab() {
   const done = sessions.filter((s) => s.status === 'complete')
   return (
     <section className="stats">
-      <h2>{eventName}</h2>
+      <div className="row stats-head">
+        <h2>{eventName}</h2>
+        {events.length > 1 && (
+          <select value={eventId} onChange={(e) => pick(e.target.value)} aria-label="Event">
+            {events.map((e) => <option key={e.id} value={e.id}>{e.name} · {e.date}</option>)}
+          </select>
+        )}
+      </div>
       {stats && (
         <div className="stat-grid">
           <Stat value={stats.sessions} label="Guest sessions" />
+          <Stat value={stats.photos} label="Photos taken" />
           <Stat value={stats.prints.sent} label="Prints sent" />
+          {stats.gifs > 0 && <Stat value={stats.gifs} label="GIFs & boomerangs" />}
+          {stats.emails.sent + stats.emails.waiting > 0 && (
+            <Stat value={stats.emails.sent} label="Photos emailed" detail={stats.emails.waiting ? `${stats.emails.waiting} waiting for internet` : undefined} />
+          )}
           {pkg && <Stat value={pkg.used} label={`of ${pkg.limit} prints in the package`} bad={pkg.used >= pkg.limit} detail={pkg.used >= pkg.limit ? 'Used up: guests get their photos digitally. Raise the limit in the event to keep printing.' : `${pkg.limit - pkg.used} left`} />}
           {stats.ended > 0 && <Stat value={stats.ended} label="Ended early" detail="Stopped before printing: no paper used. Their photos are in the event's Photos folder." />}
           <Stat value={stats.prints.pending + stats.prints.failed} label="Prints waiting or failed" bad={stats.prints.failed > 0} detail={stats.prints.lastError} />
@@ -572,6 +593,7 @@ function SessionsTab() {
             detail={stats.uploads.failed || stats.uploads.pending ? `${stats.uploads.pending} uploading, ${stats.uploads.failed} retrying${stats.uploads.lastError ? ` · ${stats.uploads.lastError}` : ''}` : undefined} />
         </div>
       )}
+      {stats && stats.hours.length > 1 && <HourChart hours={stats.hours} />}
       <div className="card">
         <h3>Give the client their photos</h3>
         <p className="muted small">Copies every finished design into a folder named after the event, for example on a USB stick. Run it again later to add new sessions.</p>
@@ -644,6 +666,28 @@ function HostGallery({ eventId }: { eventId: string }) {
         <div className="row"><button className="btn" onClick={get}>Get host gallery link</button></div>
       )}
       {status && <p className="muted small">{status}</p>}
+    </div>
+  )
+}
+
+/** Guests per hour, so the operator can tell the client when the booth was busiest. */
+function HourChart({ hours }: { hours: { at: number; sessions: number }[] }) {
+  const max = Math.max(...hours.map((h) => h.sessions))
+  const label = (at: number) => new Date(at).toLocaleTimeString('en-GB', { hour: '2-digit', minute: '2-digit' })
+  const busiest = hours.find((h) => h.sessions === max)!
+  return (
+    <div className="card">
+      <h3>Guests per hour</h3>
+      <p className="muted small">Busiest: {label(busiest.at)} to {label(busiest.at + 3_600_000)}, {max} guest{max === 1 ? '' : 's'}.</p>
+      <div className="hour-chart" role="img" aria-label={hours.map((h) => `${label(h.at)}: ${h.sessions}`).join(', ')}>
+        {hours.map((h) => (
+          <div key={h.at} className="hour-col" title={`${label(h.at)}: ${h.sessions} guest${h.sessions === 1 ? '' : 's'}`}>
+            <span className="hour-n small">{h.sessions || ''}</span>
+            <div className="hour-bar" style={{ height: `${max ? (h.sessions / max) * 100 : 0}%` }} />
+            <span className="hour-label small muted">{new Date(h.at).getHours().toString().padStart(2, '0')}</span>
+          </div>
+        ))}
+      </div>
     </div>
   )
 }

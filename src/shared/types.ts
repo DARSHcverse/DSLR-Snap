@@ -146,6 +146,14 @@ export interface EventStats {
   /** sent counts sheets (copies); pending and failed count jobs. Failed includes "check printer". */
   prints: { sent: number; pending: number; failed: number; lastError?: string }
   uploads: { done: number; pending: number; failed: number; lastError?: string }
+  /** Camera photos taken in completed sessions. */
+  photos: number
+  /** Sessions that made an animated GIF or boomerang. */
+  gifs: number
+  /** Guests who asked for their photos by email: sent, or still waiting for internet. */
+  emails: { sent: number; waiting: number }
+  /** Completed sessions per hour (local time, start of hour in ms), first to last, quiet hours included. Last 48 hours at most. */
+  hours: { at: number; sessions: number }[]
 }
 
 /** Fields added after the first release; optional when saving so older callers keep working. */

@@ -56,13 +56,49 @@ describe('eventStats', () => {
     const up = db.enqueueUpload(s1.id, '/c1.jpg')
     db.updateUpload(up.id, { status: 'failed', error: 'Offline' })
 
-    expect(db.eventStats(ev.id)).toEqual({
+    expect(db.eventStats(ev.id)).toMatchObject({
       sessions: 2,
       ended: 1,
       prints: { sent: 2, pending: 1, failed: 1, lastError: 'Out of paper' },
       uploads: { done: 0, pending: 0, failed: 1, lastError: 'Offline' }
     })
     expect(db.eventStats(other.id).sessions).toBe(1)
+  })
+})
+
+describe('eventStats extras', () => {
+  it('counts photos, GIFs and guest emails, and sessions hour by hour (gaps included)', () => {
+    const db = new BoothDatabase(':memory:')
+    const ev = db.saveEvent({ ...base, name: 'A' })
+    const raw = (db as unknown as { db: { prepare(sql: string): { run(...a: unknown[]): void } } }).db
+    const at = (h: number, m = 0) => new Date(2026, 11, 12, h, m).toISOString() // local time, like the booth
+    const session = (when: string, photos: number, gif = false) => {
+      const s = db.createSession(ev.id)
+      db.updateSession(s.id, { status: 'complete', photoPaths: Array.from({ length: photos }, (_, i) => `/p${i}.jpg`), ...(gif ? { gifPath: '/g.gif' } : {}) })
+      raw.prepare('UPDATE sessions SET created_at = ? WHERE id = ?').run(when, s.id)
+      return s
+    }
+    const s1 = session(at(19, 5), 3, true)
+    session(at(19, 40), 3)
+    session(at(21, 10), 4, true)
+    db.addGuestContact(ev.id, s1.id, 'a@example.com', false)
+    db.addGuestContact(ev.id, s1.id, 'b@example.com', true)
+    const [first] = db.pendingGuestEmails()
+    db.markGuestEmail(first.id, { sent: true })
+
+    const st = db.eventStats(ev.id)
+    expect(st).toMatchObject({ photos: 10, gifs: 2, emails: { sent: 1, waiting: 1 } })
+    expect(st.hours).toEqual([
+      { at: new Date(2026, 11, 12, 19).getTime(), sessions: 2 },
+      { at: new Date(2026, 11, 12, 20).getTime(), sessions: 0 },
+      { at: new Date(2026, 11, 12, 21).getTime(), sessions: 1 }
+    ])
+  })
+
+  it('is empty for an event nobody has used yet', () => {
+    const db = new BoothDatabase(':memory:')
+    const ev = db.saveEvent({ ...base, name: 'New' })
+    expect(db.eventStats(ev.id)).toMatchObject({ photos: 0, gifs: 0, emails: { sent: 0, waiting: 0 }, hours: [] })
   })
 })
 
