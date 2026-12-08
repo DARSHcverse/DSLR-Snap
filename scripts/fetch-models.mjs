@@ -1,5 +1,6 @@
 // Downloads what the app ships but git doesn't hold, verifying checksums:
 //   - the AI cut-out model (MODNet, Apache-2.0) → resources/models/
+//   - the AI art style models (ONNX Model Zoo fast neural style, BSD-3-Clause) → resources/models/
 //   - ffmpeg for Windows (LGPL build, uses Windows' own H.264 encoder) → resources/ffmpeg/win32/
 // Run once after cloning, and before building the installer:  npm run fetch-models
 import { createHash } from 'node:crypto'
@@ -8,7 +9,7 @@ import { cpSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, 
 import { tmpdir } from 'node:os'
 import { dirname, join } from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { DEPS, sources } from './deps.mjs'
+import { DEPS, patchStyleModel, sources } from './deps.mjs'
 
 const dir = join(dirname(fileURLToPath(import.meta.url)), '..', 'resources', 'models')
 mkdirSync(dir, { recursive: true })
@@ -38,6 +39,18 @@ if (existsSync(modelPath) && sha(readFileSync(modelPath)) === DEPS.modnet.sha256
   const buf = await download(DEPS.modnet)
   writeFileSync(modelPath, buf)
   console.log(`modnet.onnx: ok (${(buf.length / 1e6).toFixed(1)} MB)`)
+}
+for (const dep of [DEPS.styleCandy, DEPS.styleMosaic]) {
+  const path = join(dir, dep.file)
+  if (existsSync(path) && sha(readFileSync(path)) === dep.patchedSha256) {
+    console.log(`${dep.file}: already here`)
+    continue
+  }
+  console.log(`${dep.file}: downloading…`)
+  const patched = patchStyleModel(await download(dep))
+  if (sha(patched) !== dep.patchedSha256) throw new Error(`${dep.file}: patched model has the wrong checksum`)
+  writeFileSync(path, patched)
+  console.log(`${dep.file}: ok (${(patched.length / 1e6).toFixed(1)} MB)`)
 }
 const ffDir = join(dirname(fileURLToPath(import.meta.url)), '..', 'resources', 'ffmpeg', 'win32')
 if (existsSync(join(ffDir, 'ffmpeg.exe'))) {

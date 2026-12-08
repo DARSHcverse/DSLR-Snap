@@ -32,6 +32,7 @@ import { HostedGallery } from './cloud/HostedGallery'
 import { compose, previewDataUrl } from './compose/composer'
 import { createSampleShots } from './compose/sampleShots'
 import { setPortraitModel } from './compose/aiModel'
+import { setArtStyleDir } from './compose/artStyle'
 import { encoderArgs, Ffmpeg, locateFfmpeg } from './video/ffmpeg'
 import { FakeGoPro } from './gopro/FakeGoPro'
 import { findWiredGoPro, GoPro } from './gopro/GoPro'
@@ -329,6 +330,7 @@ function assetPath(id: string): string {
 }
 
 // AI backgrounds: the MODNet model ships next to the app (npm run fetch-models in development).
+setArtStyleDir(app.isPackaged ? join(process.resourcesPath, 'models') : join(app.getAppPath(), 'resources', 'models'))
 const aiModel = setPortraitModel(app.isPackaged ? join(process.resourcesPath, 'models', 'modnet.onnx') : join(app.getAppPath(), 'resources', 'models', 'modnet.onnx'))
 
 /** Backgrounds scaled for the live view, so each frame doesn't decode a 3600 px file. */

@@ -5,6 +5,12 @@ MODNet (portrait matting model, resources/models/modnet.onnx)
   ONNX conversion: https://huggingface.co/Xenova/modnet
   Licensed under the Apache License, Version 2.0: http://www.apache.org/licenses/LICENSE-2.0
 
+Fast neural style transfer models (resources/models/style-candy.onnx, style-mosaic.onnx)
+  From the PyTorch examples (https://github.com/pytorch/examples/tree/main/fast_neural_style),
+  Copyright (c) 2017 PyTorch contributors, BSD 3-Clause License; ONNX versions from the ONNX Model
+  Zoo (https://github.com/onnx/models), Copyright (c) ONNX Project Contributors, Apache License 2.0.
+  Method: Johnson, Alahi and Fei-Fei, "Perceptual Losses for Real-Time Style Transfer" (2016).
+
 ONNX Runtime (onnxruntime-node)
   Copyright (c) Microsoft Corporation. Licensed under the MIT License.
 

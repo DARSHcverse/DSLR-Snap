@@ -136,7 +136,7 @@ export type BoothMode = 'photo' | 'video' | '360'
 
 export type Backdrop = 'none' | 'green' | 'blue' | 'ai'
 
-export type Look = 'colour' | 'glam' | 'bw' | 'warm' | 'vintage'
+export type Look = 'colour' | 'glam' | 'bw' | 'warm' | 'vintage' | 'popart' | 'stainedglass'
 
 export interface EventStats {
   /** Completed guest sessions. */

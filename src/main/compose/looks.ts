@@ -1,5 +1,6 @@
 import sharp from 'sharp'
 import type { Look } from '../../shared/types'
+import { artStyler } from './artStyle'
 
 /**
  * Event looks, applied to each photo after it is cropped to its slot (so the work scales with the
@@ -33,6 +34,12 @@ export async function applyLook(input: Buffer, look: Look, opts: { skinSmoothing
         .modulate({ saturation: 0.85 })
         .jpeg({ quality: 95 })
         .toBuffer()
+    case 'popart':
+    case 'stainedglass': {
+      // AI styles need their model (npm run fetch-models); without it the photo stays as it is.
+      const styler = artStyler()
+      return styler?.available(look) ? styler.stylize(input, look) : input
+    }
     default:
       return input
   }
