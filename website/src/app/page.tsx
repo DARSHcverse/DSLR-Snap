@@ -337,7 +337,7 @@ export default function Home() {
             </h2>
             <p className="mx-auto mt-4 max-w-xl text-lg text-pretty text-muted">
               {accountsEnabled
-                ? "Every feature is free to try with your own camera and printer, with no time limit. Choose a plan when you're ready to drop the watermark."
+                ? "Try it free for 14 days with your own camera and printer. Choose a plan when you're ready to drop the watermark."
                 : "DSLR Snap is in early access for photo booth operators. Tell us about your setup and we'll get you started."}
             </p>
             <div className="mt-9 flex flex-col items-center justify-center gap-3 sm:flex-row">

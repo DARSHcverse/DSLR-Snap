@@ -16,7 +16,7 @@ export default function RefundsPage() {
   return (
     <ContentPage title="Refund policy" intro={`Last updated ${LAST_UPDATED}.`} narrow>
       <Prose>
-        <p>Try DSLR Snap free first: the trial has every feature and no time limit, with a watermark on photos. That way you can test it with your own camera, printer and computer before you pay.</p>
+        <p>Try DSLR Snap free first: the 14-day trial lets you run real sessions, with a watermark on photos. That way you can test it with your own camera, printer and computer before you pay.</p>
 
         <h2>Yearly plans</h2>
         <ul>

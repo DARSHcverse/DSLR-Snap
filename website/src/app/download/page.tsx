@@ -17,7 +17,7 @@ export const metadata: Metadata = pageMetadata({
 const STEPS = [
   { title: "Install", body: "Run the installer. If Windows shows \"Windows protected your PC\", choose More info → Run anyway." },
   { title: "Plug in", body: "Connect your Canon or Nikon camera and DNP printer by USB. Home shows a green tick for each." },
-  { title: "Try everything", body: "Every booth type and feature works in the free trial, with a small watermark on photos." },
+  { title: "Try it for 14 days", body: "Every booth type works in the free trial, with a watermark on photos." },
   { title: "Sign in", body: "Choose a plan, then sign in under Account in the app to remove the watermark." },
 ];
 
@@ -30,7 +30,7 @@ export default async function DownloadPage() {
     <ContentPage
       eyebrow="Download"
       title="Download DSLR Snap"
-      intro="Free to try, with no time limit. Every feature works; photos carry a small watermark until you choose a plan."
+      intro="Free for 14 days. The booth features work; photos carry a watermark until you choose a plan."
       narrow
     >
       <JsonLd
@@ -42,7 +42,7 @@ export default async function DownloadPage() {
           applicationCategory: "MultimediaApplication",
           url: `${siteUrl}/download`,
           ...(release ? { softwareVersion: release.version, downloadUrl: release.url, ...(release.sizeBytes ? { fileSize: mb(release.sizeBytes) } : {}) } : {}),
-          offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free trial with a watermark" },
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "14-day free trial with a watermark" },
         }}
       />
       <div className="rounded-card border border-line bg-surface p-6 sm:p-8">

@@ -38,7 +38,7 @@ export function PricingCards() {
       </div>
       <p className="mt-6 text-center text-sm text-muted">
         Extra booth computers {EXTRA_COMPUTER.yearly} each. Prices in US dollars; local taxes may apply at checkout.
-        The free trial has no time limit: photos carry a small watermark until you choose a plan.
+        Try it free for 14 days: photos carry a watermark until you choose a plan.
       </p>
     </>
   );

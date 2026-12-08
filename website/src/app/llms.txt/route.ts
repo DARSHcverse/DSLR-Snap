@@ -10,7 +10,7 @@ export function GET() {
   const plans = PLANS.map((p) => `${p.name}: ${p.price}${p.period} (${p.note})`).join("; ");
   const body = `# ${site.name}
 
-> ${site.description} Free trial with no time limit; every feature works, with a small watermark until you choose a plan.
+> ${site.description} 14-day free trial; the booth features work, with a watermark on photos, until you choose a plan.
 
 ${site.name} is photo booth software for Windows 10 and 11, built for Surface Pro, Windows tablets and touch PCs. It controls Canon DSLR and mirrorless cameras and Nikon Z cameras (beta) over USB, prints on DNP dye-sub printers (4x6 and 2x6 strips), and shares photos and videos by QR code through a cloud gallery. It works offline at events.
 

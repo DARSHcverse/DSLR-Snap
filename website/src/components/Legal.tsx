@@ -27,4 +27,4 @@ export function WhoWeAre() {
   );
 }
 
-export const LAST_UPDATED = "10 November 2026";
+export const LAST_UPDATED = "8 December 2026";

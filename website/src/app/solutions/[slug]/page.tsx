@@ -35,7 +35,7 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
           applicationCategory: "MultimediaApplication",
           operatingSystem: "Windows 10, Windows 11",
           url: `${siteUrl}/solutions/${s.slug}`,
-          offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "Free trial with a watermark, no time limit" },
+          offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "14-day free trial with a watermark" },
         }}
       />
       <div className="grid gap-4 sm:grid-cols-2">

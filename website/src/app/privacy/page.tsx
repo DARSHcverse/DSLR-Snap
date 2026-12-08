@@ -33,6 +33,7 @@ export default function PrivacyPage() {
           <li><strong>Account:</strong> your email address, password (stored only as a secure hash) or your Google sign-in, business name and homepage details if you add them.</li>
           <li><strong>Billing:</strong> handled by Stripe. We receive your plan, payment status, billing country and the last four digits of your card, never your full card number.</li>
           <li><strong>Booth computers:</strong> each computer&apos;s name and a one-way fingerprint of its ID, to apply your plan&apos;s computer limit. The raw ID never leaves the computer.</li>
+          <li><strong>Free trial:</strong> when the app first opens, it sends the same one-way fingerprint so we can date the 14-day trial. We keep the fingerprint, when the trial started and when the app last checked in. Nothing else about the computer or its user is sent.</li>
           <li><strong>Support:</strong> what you send us by chat, the contact form or email.</li>
           <li><strong>Emails:</strong> whether you want product update emails.</li>
         </ul>
@@ -62,6 +63,7 @@ export default function PrivacyPage() {
         <h2>How long we keep it</h2>
         <ul>
           <li>Account, booth computers and settings: until you delete your account.</li>
+          <li>Trial records: up to 2 years after the computer last checked in, so the trial can&apos;t be restarted by reinstalling.</li>
           <li>Gallery photos and videos: one year, or until deleted by the operator or with the account.</li>
           <li>Invoices and payment records: 6 years after the end of the tax year they relate to, as UK tax law requires (kept by Stripe).</li>
           <li>Support conversations: for as long as they&apos;re useful to help you, and deleted on request.</li>

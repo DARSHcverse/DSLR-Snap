@@ -10,12 +10,12 @@ import { site, siteUrl } from "@/lib/site";
 export const metadata: Metadata = pageMetadata({
   title: "Photo Booth Software Pricing: from $14/month",
   description:
-    "DSLR Snap pricing: $14/month billed yearly or $30 monthly. Every feature, 2 booth computers, no per-print fees, and a free trial with no time limit.",
+    "DSLR Snap pricing: $14/month billed yearly or $30 monthly. Every feature, 2 booth computers, no per-print fees, and a 14-day free trial.",
   path: "/pricing",
 });
 
 const PRICING_FAQ = [
-  { q: "Is there a free trial?", a: "Yes, with no time limit. Every feature works in the trial, and photos carry a small watermark until you choose a plan. No card is needed to try it." },
+  { q: "Is there a free trial?", a: "Yes, 14 days from the first time you open the app. The booth features work in the trial, and photos carry a watermark until you choose a plan. No card is needed to try it." },
   { q: "What's the difference between monthly and yearly?", a: "Nothing but the price. Both include every feature and 2 booth computers. Yearly is $168 a year ($14 a month), 53% less than paying $30 monthly." },
   { q: "Are there per-print or per-event fees?", a: "No. Events, prints, guests, QR downloads and the cloud gallery are all unlimited and included in the plan." },
   { q: "Can I use more than 2 booth computers?", a: `Yes. Add extra computers from your account for ${EXTRA_COMPUTER.yearly} each on a yearly plan, or ${EXTRA_COMPUTER.monthly} each on a monthly plan.` },

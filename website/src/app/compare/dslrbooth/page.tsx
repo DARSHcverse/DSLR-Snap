@@ -14,13 +14,13 @@ export const metadata: Metadata = pageMetadata({
 });
 
 const SWITCH_STEPS = [
-  "Download DSLR Snap and try it free alongside your current software. There's no time limit.",
+  "Download DSLR Snap and try it free for 14 days alongside your current software.",
   "Export your print designs as PNGs with see-through photo windows and import them. DSLR Snap finds the windows for you.",
   "Plug in your Canon or Nikon camera and DNP printer. Home shows a green tick for each, then run a test event.",
 ];
 
 const FAQ = [
-  { q: "Is DSLR Snap a good dslrBooth alternative?", a: "If you run your booth on Windows with a Canon or Nikon camera and a DNP printer, DSLR Snap covers the same jobs: photo booth, prints, GIFs and boomerangs, green screen, 360 with a GoPro, video guestbook and QR sharing, for less per month. Try it free with no time limit to compare at your own events." },
+  { q: "Is DSLR Snap a good dslrBooth alternative?", a: "If you run your booth on Windows with a Canon or Nikon camera and a DNP printer, DSLR Snap covers the same jobs: photo booth, prints, GIFs and boomerangs, green screen, 360 with a GoPro, video guestbook and QR sharing, for less per month. Try it free for 14 days to compare at your own events." },
   { q: "Is dslrBooth the same as LumaBooth?", a: "Yes. dslrBooth was renamed LumaBooth for Windows. This comparison uses the prices on their public pricing page." },
   { q: "Can I use my existing template designs?", a: "Yes, if you have them as images. Export each design as a PNG with see-through photo windows, made in Canva or any design tool, and import it. DSLR Snap finds the windows, and you can drag them to adjust." },
   { q: "Will my camera and printer work?", a: "DSLR Snap supports Canon DSLR and mirrorless cameras, Nikon Z cameras (in beta), and DNP dye-sub printers such as the DS-RX1HS for 4×6 prints and 2×6 strips." },

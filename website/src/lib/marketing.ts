@@ -223,11 +223,11 @@ export const SOLUTIONS: {
     name: "Free photo booth software",
     title: "Free Photo Booth Software for Windows",
     description:
-      "Try DSLR Snap free on Windows with no time limit: DSLR photos, prints, 360, green screen and QR sharing. A small watermark until you choose a plan.",
-    intro: "Download DSLR Snap and use every feature for free, for as long as you like. Photos carry a small watermark until you choose a plan, so you can test it at a real event first.",
+      "Try DSLR Snap free on Windows for 14 days: DSLR photos, prints, 360, green screen and AI backgrounds. A watermark until you choose a plan.",
+    intro: "Download DSLR Snap and try it free for 14 days. Photos carry a watermark until you choose a plan, so you can test it properly with your own camera and printer first.",
     points: [
-      { title: "Every feature, free", body: "Photo booth, glam, green screen, AI backgrounds, 360, video guestbook, GIFs and QR sharing all work in the free trial." },
-      { title: "No time limit", body: "The trial doesn't run out. Set up your templates and practise with your camera and printer at your own pace." },
+      { title: "The full booth, free", body: "Photo booth, glam, green screen, AI backgrounds, 360, video guestbook and GIFs all work in the free trial. Cloud QR sharing starts when you choose a plan." },
+      { title: "14 days to test", body: "Two weeks from the first time you open it: enough to set up your templates and practise with your camera and printer." },
       { title: "No card to try", body: "Download and install; there's nothing to pay and no card to enter to start using it." },
       { title: "Remove the watermark in a minute", body: "When you're ready, choose a plan and sign in under Account in the app. The watermark goes, and everything you set up stays." },
     ],
@@ -238,8 +238,8 @@ export const SOLUTIONS: {
       "Create an event, pick a template and run a test session. Choose a plan when you want photos without the watermark.",
     ],
     faq: [
-      { q: "Is DSLR Snap really free?", a: "The trial is free with no time limit and every feature works. Photos and videos carry a small watermark. Plans start at $14 a month billed yearly and remove the watermark." },
-      { q: "What's the catch with the free trial?", a: "Only the watermark. There's no time limit, no feature locked and no card needed, so you can test it properly before paying." },
+      { q: "Is DSLR Snap really free?", a: "The trial is free for 14 days. Photos and videos carry a watermark. Plans start at $14 a month billed yearly and remove the watermark." },
+      { q: "What's the catch with the free trial?", a: "Photos carry a watermark, and after 14 days the booth stops starting new sessions until you choose a plan. There's no card needed to try it." },
       { q: "Does the free version work offline?", a: "Yes. Photos, prints and AI backgrounds all work without internet. QR sharing needs a connection to upload, and queues until one is available." },
     ],
   },
@@ -307,7 +307,7 @@ export const COMPARISON = {
     { label: "Computers included", them: "2", us: "2" },
     { label: "Phone remote", them: "Included (Booth Copilot)", us: "Included" },
     { label: "Cloud gallery and QR", them: "Basic plan included", us: "Included, plus a host gallery page" },
-    { label: "Free trial", them: "With watermark", us: "With watermark, no time limit" },
+    { label: "Free trial", them: "With watermark", us: "14 days, with watermark" },
   ],
   /** Ours, stated without claims about theirs. */
   extras: [

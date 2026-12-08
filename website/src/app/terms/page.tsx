@@ -33,7 +33,7 @@ export default function TermsPage() {
         </ul>
 
         <h2>3. Free trial</h2>
-        <p>You can use every feature free, with no time limit, with a small watermark on photos. The trial is provided as it is, so you can check the software works with your camera, printer and computer before paying.</p>
+        <p>You can try DSLR Snap free for 14 days from the first time you open it on a computer, with a watermark on photos. After that the booth won&apos;t start new sessions until you choose a plan and sign in. The trial is one per computer and is provided as it is, so you can check the software works with your camera, printer and computer before paying.</p>
 
         <h2>4. Plans and payment</h2>
         <ul>
