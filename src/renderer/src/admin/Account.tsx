@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react'
 import type { AccountState } from '@shared/types'
+import { trialBanner } from '@shared/trialBanner'
 
 /** Live licence state for the admin header and the Account screen. */
 export function useAccount(): AccountState | null {
@@ -24,9 +25,25 @@ export function licenceLabel(state: AccountState, now = Date.now()): { text: str
   return { text: state.lock === 'trial_ended' ? 'Trial ended' : state.lock === 'clock' ? 'Check the clock' : 'Trial not started', tone: 'bad' }
 }
 
-export default function AccountTab() {
+/** The strip across the top of the operator menu while the booth has no plan, with the Upgrade button. */
+export function TrialStrip({ account, onSignIn }: { account: AccountState | null; onSignIn: () => void }) {
+  const banner = trialBanner(account)
+  if (!banner) return null
+  const upgrade = async () => {
+    if ((await window.booth.accountUpgrade()) === 'sign_in') onSignIn()
+  }
+  return (
+    <div className={`trial-strip ${banner.tone}`} role="status">
+      <span>{banner.text}</span>
+      {banner.canUpgrade && <button className="btn primary small" onClick={upgrade}>Upgrade</button>}
+    </div>
+  )
+}
+
+/** `upgrading`: opened from the Upgrade button, so the browser is already on its way and the code box shows. */
+export default function AccountTab({ upgrading = false }: { upgrading?: boolean }) {
   const state = useAccount()
-  const [waiting, setWaiting] = useState(false)
+  const [waiting, setWaiting] = useState(upgrading)
   const [code, setCode] = useState('')
   const [msg, setMsg] = useState<string | null>(null)
 
@@ -49,6 +66,10 @@ export default function AccountTab() {
     run(async () => {
       await window.booth.accountSignIn()
       setWaiting(true)
+    })
+  const upgrade = () =>
+    run(async () => {
+      if ((await window.booth.accountUpgrade()) === 'sign_in') setWaiting(true)
     })
 
   return (
@@ -75,7 +96,8 @@ export default function AccountTab() {
         {state.canSignIn && !state.signedIn && (
           <>
             <div className="row">
-              <button className="btn primary" onClick={signIn}>Sign in</button>
+              <button className="btn primary" onClick={upgrade}>Upgrade</button>
+              <button className="btn" onClick={signIn}>I already have a plan: sign in</button>
               <button className="btn ghost" onClick={() => window.booth.openAccountWebsite('pricing')}>See plans</button>
             </div>
             {waiting && (
@@ -103,6 +125,7 @@ export default function AccountTab() {
         {state.signedIn && (
           <>
             <div className="row">
+              {state.mode !== 'licensed' && <button className="btn primary" onClick={upgrade}>Choose a plan</button>}
               <button className="btn" onClick={() => run(() => window.booth.accountRefresh())}>Check again</button>
               <button className="btn" onClick={() => window.booth.openAccountWebsite('account')}>Manage plan & computers</button>
             </div>
@@ -126,7 +149,8 @@ export default function AccountTab() {
         <h3>How licensing works</h3>
         <p className="muted small">
           One plan covers 2 booth computers. The booth checks your plan whenever it's online and keeps working offline for 14 days, so venue Wi-Fi never stops an event.
-          Without a plan everything still works, but photos and prints carry a small "DSLR Snap · trial" band.
+          Without a plan you get a 14-day free trial: everything works, but photos, prints, GIFs and videos carry a "DSLR Snap free trial" watermark.
+          After 14 days guests can't start a session until you choose a plan.
         </p>
       </div>
     </section>

@@ -452,3 +452,10 @@ input[type='checkbox'] { width: 22px; height: 22px; accent-color: var(--accent);
 .email-consent { font-size: 18px; }
 .email-card .row { justify-content: flex-end; gap: 12px; }
 .email-sent { text-align: center; padding: 40px 0; }
+
+/* Trial countdown across the top of the operator menu. */
+.trial-strip { display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 10px 14px 10px 16px; margin-bottom: 18px; border-radius: 14px; border: 1px solid; font-size: 14px; }
+.trial-strip.busy { border-color: var(--line); background: var(--surface); color: var(--muted); }
+.trial-strip.warn { border-color: var(--busy); background: color-mix(in srgb, var(--busy) 12%, transparent); color: var(--text); }
+.trial-strip.bad { border-color: var(--bad); background: color-mix(in srgb, var(--bad) 12%, transparent); color: var(--text); }
+.trial-strip .btn { flex-shrink: 0; }

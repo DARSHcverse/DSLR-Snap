@@ -724,6 +724,7 @@ function registerIpc(): void {
   })
   handle('accountState', () => account.state())
   handle('accountSignIn', () => account.startSignIn())
+  handle('accountUpgrade', () => account.upgrade())
   handle('accountRedeemCode', (code: string) => account.redeemCode(String(code)))
   handle('accountRefresh', async () => {
     await account.refresh()

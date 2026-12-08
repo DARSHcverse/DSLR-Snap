@@ -31,9 +31,14 @@ export interface AccountDeps {
 
 const KEY = { licence: 'account.licence', refresh: 'account.refresh', lastSeen: 'account.lastSeen', trial: 'account.trial' }
 const PENDING_TTL_MS = 15 * 60_000
+/** Upgrade goes through signup and checkout first, which can take a while. */
+const UPGRADE_PENDING_TTL_MS = 60 * 60_000
 export const REFRESH_EVERY_MS = 6 * 60 * 60_000
 /** How often a booth that hasn't started its trial yet (no internet so far) tries again. */
 export const TRIAL_RETRY_MS = 2 * 60_000
+/** After sign-in or Upgrade without a plan yet: check this often for the payment to land, for up to 10 minutes. */
+export const PLAN_WATCH_MS = 30_000
+const PLAN_WATCH_TRIES = 20
 
 /** The trial watermark: names the product and where to buy it, on every photo, GIF and video. */
 export const WATERMARK = 'DSLR Snap free trial · dslrsnap.com'
@@ -49,9 +54,10 @@ export class AccountError extends Error {
  * answers "is this booth licensed?". Contains no Electron imports so it runs in tests.
  */
 export class AccountService extends EventEmitter {
-  private pending?: { verifier: string; state: string; at: number }
+  private pending?: { verifier: string; state: string; at: number; ttl: number }
   private timer?: NodeJS.Timeout
   private trialTimer?: NodeJS.Timeout
+  private planTimer?: NodeJS.Timeout
 
   constructor(private deps: AccountDeps) {
     super()
@@ -154,14 +160,44 @@ export class AccountService extends EventEmitter {
     }
   }
 
-  /** Opens the website in the default browser; it comes back via dslrsnap://auth or a typed code. */
-  async startSignIn(): Promise<void> {
+  /**
+   * Opens the website in the default browser; it comes back via dslrsnap://auth or a typed code.
+   * With `upgrade`, the website takes someone without a plan through checkout before handing back.
+   */
+  async startSignIn(opts: { upgrade?: boolean } = {}): Promise<void> {
     if (!this.configured) throw new AccountError('not_configured', 'This build of DSLR Snap cannot sign in.')
     const verifier = randomBytes(32).toString('base64url')
     const state = randomBytes(16).toString('base64url')
-    this.pending = { verifier, state, at: this.now }
+    this.pending = { verifier, state, at: this.now, ttl: opts.upgrade ? UPGRADE_PENDING_TTL_MS : PENDING_TTL_MS }
     const q = new URLSearchParams({ challenge: pkceChallenge(verifier), state, name: this.deps.deviceName })
+    if (opts.upgrade) q.set('upgrade', '1')
     await this.deps.openExternal(`${this.deps.accountUrl}/app/sign-in?${q}`)
+  }
+
+  /**
+   * The Upgrade button. Not signed in: sign in through checkout ('sign_in', the app then waits for the
+   * code). Signed in without a plan: open the plans page ('browser') and watch for the payment.
+   */
+  async upgrade(): Promise<'sign_in' | 'browser'> {
+    if (this.refreshToken()) {
+      await this.deps.openExternal(`${this.deps.accountUrl}/account/billing?tab=plan`)
+      this.watchForPlan()
+      return 'browser'
+    }
+    await this.startSignIn({ upgrade: true })
+    return 'sign_in'
+  }
+
+  /** Refreshes the licence every 30 s until it shows a plan, for up to 10 minutes. */
+  private watchForPlan(): void {
+    clearInterval(this.planTimer)
+    let tries = 0
+    this.planTimer = setInterval(() => {
+      if (++tries >= PLAN_WATCH_TRIES || this.state().mode === 'licensed') return clearInterval(this.planTimer)
+      void this.refresh().then((s) => {
+        if (s.mode === 'licensed') clearInterval(this.planTimer)
+      })
+    }, PLAN_WATCH_MS)
   }
 
   /** dslrsnap://auth?code=…&state=… from the browser. Ignores links this app didn't start. */
@@ -182,7 +218,7 @@ export class AccountService extends EventEmitter {
   /** The code from the browser, delivered by deep link or typed in by the operator. */
   async redeemCode(code: string): Promise<AccountState> {
     const p = this.pending
-    if (!p || this.now - p.at > PENDING_TTL_MS) throw new AccountError('no_pending', 'Press "Sign in" first, then finish signing in on the website.')
+    if (!p || this.now - p.at > p.ttl) throw new AccountError('no_pending', 'Press "Sign in" first, then finish signing in on the website.')
     const res = await this.post('/api/app/token', {
       code: code.trim().toUpperCase(),
       verifier: p.verifier,
@@ -192,7 +228,10 @@ export class AccountService extends EventEmitter {
     this.pending = undefined
     this.save(res.refreshToken, res.licence)
     this.deps.log?.('info', 'signed in')
-    return this.state()
+    const state = this.state()
+    // Just paid? Stripe's webhook can reach the website a few seconds after the browser does.
+    if (state.mode !== 'licensed') this.watchForPlan()
+    return state
   }
 
   /** Fetches a fresh licence. Offline is fine (the stored licence keeps working until it expires). */
@@ -235,6 +274,7 @@ export class AccountService extends EventEmitter {
   stop(): void {
     clearInterval(this.timer)
     clearInterval(this.trialTimer)
+    clearInterval(this.planTimer)
   }
 
   private save(refreshToken: string, licence: string): void {

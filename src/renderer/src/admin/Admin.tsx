@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useRef, useState } from 'react'
 import type { DeviceSnapshot, RemoteInfo } from '@shared/api'
 import type { DeviceSettings, DeviceState, EventStats, PrinterDetection, PrintJob, SessionRecord } from '@shared/types'
-import AccountTab, { useAccount } from './Account'
+import AccountTab, { TrialStrip, useAccount } from './Account'
 import CameraSetup from './CameraSetup'
 import EventsTab from './Events'
 import Home from './Home'
@@ -41,6 +41,7 @@ const dot = (s?: DeviceState) => (s === 'ready' ? 'ok' : s === 'busy' || s === '
 
 export default function Admin({ onExit }: { onExit: () => void }) {
   const [tab, setTab] = useState<Tab>('home')
+  const [upgrading, setUpgrading] = useState(false)
   const [devices, setDevices] = useState<DeviceSnapshot | null>(null)
   const [failedPrints, setFailedPrints] = useState(0)
   const account = useAccount()
@@ -93,6 +94,7 @@ export default function Admin({ onExit }: { onExit: () => void }) {
         <button className="btn primary side-start" onClick={onExit}>▶ <span className="side-text">Start booth</span></button>
       </aside>
       <main className="admin-body">
+        <TrialStrip account={account} onSignIn={() => { setUpgrading(true); setTab('account') }} />
         {tab === 'home' && <Home devices={devices} account={account} onStart={onExit} onNavigate={setTab} />}
         {tab === 'events' && <EventsTab devices={devices} onLaunch={onExit} />}
         {tab === 'templates' && <TemplatesTab />}
@@ -100,7 +102,7 @@ export default function Admin({ onExit }: { onExit: () => void }) {
         {tab === 'devices' && <DevicesTab devices={devices} />}
         {tab === 'prints' && <PrintsTab />}
         {tab === 'sessions' && <SessionsTab />}
-        {tab === 'account' && <AccountTab />}
+        {tab === 'account' && <AccountTab key={String(upgrading)} upgrading={upgrading} />}
       </main>
     </div>
   )

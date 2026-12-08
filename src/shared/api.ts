@@ -165,6 +165,8 @@ export interface BoothApi {
   updateInstall(): Promise<void>
   onUpdate(cb: (s: UpdateStatus) => void): () => void
   accountSignIn(): Promise<void>
+  /** Upgrade button: 'sign_in' = waiting for the browser to hand back a code; 'browser' = plans page opened. */
+  accountUpgrade(): Promise<'sign_in' | 'browser'>
   /** The code shown on the website, when the browser couldn't open the app by itself. */
   accountRedeemCode(code: string): Promise<AccountState>
   accountRefresh(): Promise<AccountState>

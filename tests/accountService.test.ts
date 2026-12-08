@@ -1,5 +1,5 @@
 import { generateKeyPairSync, sign } from 'node:crypto'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AccountService, type AccountStore, WATERMARK } from '../src/main/licence/AccountService'
 import { hashMachineId, pkceChallenge } from '../src/main/licence/licence'
 
@@ -114,6 +114,57 @@ describe('AccountService', () => {
     expect(svc.state()).toMatchObject({ mode: 'licensed', email: 'op@example.com' })
     expect(svc.watermark()).toBeUndefined()
     expect(svc.blocked()).toBeUndefined()
+  })
+
+  describe('upgrade', () => {
+    afterEach(() => vi.useRealTimers())
+
+    it('from a booth that is not signed in: signs in through checkout', async () => {
+      const { svc, site } = setup()
+      expect(await svc.upgrade()).toBe('sign_in')
+      const u = new URL(site.opened)
+      expect(u.pathname).toBe('/app/sign-in')
+      expect(u.searchParams.get('upgrade')).toBe('1')
+    })
+
+    it('keeps checking after sign-in until the new plan arrives (the payment webhook can lag)', async () => {
+      vi.useFakeTimers()
+      const { svc, site, stateParam } = setup()
+      site.active = false
+      await svc.upgrade()
+      await svc.handleDeepLink(`dslrsnap://auth?code=${site.code}&state=${stateParam()}`)
+      expect(svc.state().mode).toBe('trial')
+      site.active = true
+      await vi.advanceTimersByTimeAsync(31_000)
+      expect(svc.state().mode).toBe('licensed')
+      svc.stop()
+    })
+
+    it('from a signed-in booth with no plan: opens the plans page and picks the plan up', async () => {
+      vi.useFakeTimers()
+      const { svc, site } = setup()
+      site.active = false
+      await svc.startSignIn()
+      await svc.redeemCode(site.code)
+      await vi.advanceTimersByTimeAsync(11 * 60_000) // the follow-up after sign-in gives up
+      expect(await svc.upgrade()).toBe('browser')
+      expect(site.opened).toBe('https://dslrsnap.test/account/billing?tab=plan')
+      site.active = true
+      await vi.advanceTimersByTimeAsync(31_000)
+      expect(svc.state().mode).toBe('licensed')
+      svc.stop()
+    })
+
+    it('stops checking once it gives up', async () => {
+      vi.useFakeTimers()
+      const { svc, site } = setup()
+      site.active = false
+      await svc.startSignIn()
+      await svc.redeemCode(site.code)
+      const asks = () => vi.getTimerCount()
+      await vi.advanceTimersByTimeAsync(11 * 60_000)
+      expect(asks()).toBe(0)
+    })
   })
 
   it('ignores a link it did not start (wrong state)', async () => {
