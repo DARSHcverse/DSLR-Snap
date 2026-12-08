@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from 'react'
+import type { AccountState } from '@shared/types'
+import { useAccount } from './admin/Account'
 import Admin from './admin/Admin'
 import PinPad from './components/PinPad'
 import Booth from './screens/Booth'
@@ -13,6 +15,7 @@ export default function App() {
   const modeRef = useRef(mode)
   modeRef.current = mode
   const taps = useRef<number[]>([])
+  const account = useAccount()
 
   // The kiosk lock follows the guest screen; the PIN keypad still counts as the booth.
   useEffect(() => void window.booth.setBoothShowing(mode !== 'admin').catch(() => undefined), [mode])
@@ -40,9 +43,27 @@ export default function App() {
 
   return (
     <>
-      {mode === 'admin' ? <Admin onExit={() => setMode('booth')} /> : <Booth onNeedSetup={() => void openAdmin()} />}
+      {mode === 'admin' ? (
+        <Admin onExit={() => setMode('booth')} />
+      ) : account?.mode === 'locked' ? (
+        <Locked state={account} onOpen={() => void openAdmin()} />
+      ) : (
+        <Booth onNeedSetup={() => void openAdmin()} />
+      )}
       {mode === 'booth' && <button className="secret-corner" aria-label="Operator menu" onPointerDown={secretTap} />}
       {mode === 'pin' && <PinPad onSuccess={() => setMode('admin')} onCancel={() => setMode('booth')} />}
     </>
+  )
+}
+
+/** Shown instead of the booth when no session can start: the trial is over, or it hasn't started yet. */
+function Locked({ state, onOpen }: { state: AccountState; onOpen: () => void }) {
+  const title = state.lock === 'trial_ended' ? 'Your free trial has ended' : state.lock === 'clock' ? "Check the computer's clock" : 'Connect to the internet'
+  return (
+    <div className="screen center">
+      <h1 className="display small">{title}</h1>
+      <p className="muted" style={{ maxWidth: 640, textAlign: 'center' }}>{state.message}</p>
+      <button className="btn primary" onClick={onOpen}>Operator menu</button>
+    </div>
   )
 }

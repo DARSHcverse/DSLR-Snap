@@ -101,6 +101,20 @@ describe('trial watermark', () => {
     expect(await bottom(marked.composite)).toBeLessThan((await bottom(plain.composite)) - 10)
     expect(Buffer.compare(marked.printSheet, plain.printSheet)).not.toBe(0)
   })
+
+  it('marks the whole picture, so cropping the band off does not remove it', async () => {
+    const t = BUILT_IN_TEMPLATES.find((x) => x.id === 'classic-strip-3')!
+    const topHalf = async (img: Buffer) => {
+      const { width = 0, height = 0 } = await sharp(img).metadata()
+      return sharp(img).extract({ left: 0, top: 0, width, height: Math.round(height / 2) }).raw().toBuffer()
+    }
+    const plain = await topHalf((await compose({ template: t, photoPaths: photos.slice(0, 3), eventName: 'E' })).composite)
+    const marked = await topHalf((await compose({ template: t, photoPaths: photos.slice(0, 3), eventName: 'E', watermark: 'DSLR Snap free trial · dslrsnap.com' })).composite)
+    let changed = 0
+    for (let i = 0; i < plain.length; i += 3) if (Math.abs(plain[i] - marked[i]) > 12) changed++
+    // The bottom band never reaches the top half, so every change there is the diagonal pattern.
+    expect(changed / (plain.length / 3)).toBeGreaterThan(0.03)
+  })
 })
 
 describe('QR code on the print', () => {

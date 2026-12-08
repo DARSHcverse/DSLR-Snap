@@ -7,7 +7,7 @@ import sharp from 'sharp'
 import type { BoothEvent, CaptureResult, FinishResult, VideoResult } from '../shared/types'
 import type { CameraAdapter } from './camera/CameraAdapter'
 import type { CloudGallery } from './cloud/CloudGallery'
-import { compose, previewDataUrl, watermarkOverlay } from './compose/composer'
+import { compose, previewDataUrl, watermarkFrame, watermarkOverlay } from './compose/composer'
 import { eventFolderName, hideOnWindows, type SessionLayout, sessionLayout, sessionStamp } from './eventFolders'
 import { boomerangPathFor, colourPathFor, thumbPathFor } from './sessionFiles'
 import type { Ffmpeg } from './video/ffmpeg'
@@ -20,9 +20,10 @@ const GIF_FRAME = { w: 720, h: 480 }
 const GIF_FRAME_MS = 700
 const GALLERY_LIMIT = 60
 
-/** Looping GIF of the session's photos, one frame each. */
-async function makeGif(photoPaths: string[], out: string): Promise<void> {
-  const frames = await Promise.all(photoPaths.map((p) => sharp(p).rotate().resize(GIF_FRAME.w, GIF_FRAME.h, { fit: 'cover' }).png().toBuffer()))
+/** Looping GIF of the session's photos, one frame each, with the trial mark when unlicensed. */
+async function makeGif(photoPaths: string[], out: string, watermark?: string): Promise<void> {
+  let frames: Buffer[] = await Promise.all(photoPaths.map((p) => sharp(p).rotate().resize(GIF_FRAME.w, GIF_FRAME.h, { fit: 'cover' }).png().toBuffer()))
+  if (watermark) frames = await Promise.all(frames.map((f) => watermarkFrame(f, watermark)))
   // One delay per frame: a single number only applies to the first frame.
   await sharp(frames, { join: { animated: true } }).gif({ loop: 0, delay: frames.map(() => GIF_FRAME_MS) }).toFile(out)
 }
@@ -31,9 +32,10 @@ async function makeGif(photoPaths: string[], out: string): Promise<void> {
 const BOOMERANG_WIDTH = 540
 const BOOMERANG_FRAME_MS = 70
 
-/** Plays the frames forward then backward, looping: the classic boomerang. */
-export async function makeBoomerang(frames: Buffer[], out: string): Promise<void> {
-  const sized = await Promise.all(frames.map((f) => sharp(f).resize({ width: BOOMERANG_WIDTH }).png().toBuffer()))
+/** Plays the frames forward then backward, looping: the classic boomerang. Trial mark when unlicensed. */
+export async function makeBoomerang(frames: Buffer[], out: string, watermark?: string): Promise<void> {
+  let sized: Buffer[] = await Promise.all(frames.map((f) => sharp(f).resize({ width: BOOMERANG_WIDTH }).png().toBuffer()))
+  if (watermark) sized = await Promise.all(sized.map((f) => watermarkFrame(f, watermark)))
   const sequence = [...sized, ...sized.slice(1, -1).reverse()]
   await sharp(sequence, { join: { animated: true } }).gif({ loop: 0, delay: sequence.map(() => BOOMERANG_FRAME_MS) }).toFile(out)
 }
@@ -73,6 +75,8 @@ export class BoothService {
       log?: (level: 'warn' | 'error', message: string) => void
       /** Trial watermark text, or undefined when the booth is licensed. */
       watermark?: () => string | undefined
+      /** Why guests can't start a session (trial ended, never online), or undefined when they can. */
+      blocked?: () => string | undefined
       /** File of an imported background (green screen). */
       backgroundPath?: (id: string) => string
       /** Video encoding; without it boomerangs are GIF only. */
@@ -110,6 +114,8 @@ export class BoothService {
   }
 
   startSession(): { sessionId: string; event: BoothEvent } {
+    const blocked = this.deps.blocked?.()
+    if (blocked) throw new Error(blocked)
     const ev = this.activeEvent()
     const s = this.deps.db.createSession(ev.id)
     // Two sessions in the same second (rare) get "20.14.05 b", "… c".
@@ -166,7 +172,7 @@ export class BoothService {
     }
     if (frames.length < 4) return false
     await mkdir(dirname(files.boomerang), { recursive: true })
-    await makeBoomerang(frames, files.boomerang)
+    await makeBoomerang(frames, files.boomerang, this.deps.watermark?.())
     // The MP4 is for sharing; if encoding fails the GIF still works everywhere.
     await this.deps.ffmpeg?.gifToMp4(files.boomerang, files.boomerangVideo).catch((e) => this.deps.log?.('warn', `boomerang mp4 for ${sessionId}: ${e instanceof Error ? e.message : e}`))
     return true
@@ -208,7 +214,7 @@ export class BoothService {
     await writeFile(compositePath, composite)
     await writeFile(printPath, printSheet)
     // GIF and gallery thumbnail are extras: a failure here must never stop the print.
-    const gifOk = await Promise.all([makeGif(photoPaths, gifPath), writeThumb(composite, thumbPathFor(compositePath))]).then(
+    const gifOk = await Promise.all([makeGif(photoPaths, gifPath, watermark), writeThumb(composite, thumbPathFor(compositePath))]).then(
       () => true,
       (e) => (this.deps.log?.('warn', `gif/thumbnail for session ${sessionId}: ${e instanceof Error ? e.message : e}`), false)
     )

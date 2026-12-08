@@ -1,6 +1,6 @@
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { accountState, hashMachineId, type LicencePayload, pkceChallenge, verifyLicence } from '../src/main/licence/licence'
+import { accountState, hashMachineId, type LicencePayload, pkceChallenge, type TrialTicket, verifyLicence, verifyTrial } from '../src/main/licence/licence'
 
 const { publicKey, privateKey } = generateKeyPairSync('ed25519')
 const PUB = publicKey.export({ format: 'der', type: 'spki' }).toString('base64')
@@ -41,9 +41,38 @@ describe('verifyLicence', () => {
   })
 })
 
+/** A trial ticket as the website issues it: started at NOW, 14 days long. */
+function ticket(p: Partial<TrialTicket> = {}, key = privateKey): string {
+  const payload: TrialTicket = { t: 'trial', dev: MACHINE, start: NOW, end: NOW + 14 * DAY, iat: NOW, ...p }
+  const body = Buffer.from(JSON.stringify(payload)).toString('base64url')
+  return `${body}.${sign(null, Buffer.from(body), key).toString('base64url')}`
+}
+
+describe('verifyTrial', () => {
+  it('accepts the website\'s ticket for this computer only', () => {
+    expect(verifyTrial(ticket(), PUB, MACHINE)?.end).toBe(NOW + 14 * DAY)
+    expect(verifyTrial(ticket({ dev: hashMachineId('other-pc') }), PUB, MACHINE)).toBeNull()
+  })
+
+  it('rejects an edited ticket (a later end date) and someone else\'s key', () => {
+    const [body, sig] = ticket().split('.')
+    const p = JSON.parse(Buffer.from(body, 'base64url').toString())
+    const forged = Buffer.from(JSON.stringify({ ...p, end: NOW + 9999 * DAY })).toString('base64url')
+    expect(verifyTrial(`${forged}.${sig}`, PUB, MACHINE)).toBeNull()
+    expect(verifyTrial(ticket({}, generateKeyPairSync('ed25519').privateKey), PUB, MACHINE)).toBeNull()
+  })
+
+  it('never mixes up a trial ticket and a licence', () => {
+    expect(verifyLicence(ticket(), PUB, MACHINE)).toBeNull()
+    expect(verifyTrial(issue(), PUB, MACHINE)).toBeNull()
+  })
+})
+
 describe('accountState', () => {
   const licence = verifyLicence(issue(), PUB, MACHINE)
-  const base = { configured: true, packaged: true, licence, signedIn: true, now: NOW, lastSeen: NOW }
+  const trial = verifyTrial(ticket(), PUB, MACHINE)
+  const base = { configured: true, packaged: true, licence, trial, signedIn: true, now: NOW, lastSeen: NOW }
+  const signedOut = { ...base, signedIn: false, licence: null }
 
   it('is licensed with an active, unexpired licence', () => {
     const s = accountState(base)
@@ -51,28 +80,49 @@ describe('accountState', () => {
     expect(s.offlineUntil).toBe(NOW + 14 * DAY)
   })
 
-  it('keeps working offline within the grace period, then falls back to trial', () => {
+  it('is licensed even after the trial ran out, as long as the plan is paid', () => {
+    expect(accountState({ ...base, now: NOW + 13 * DAY, lastSeen: NOW + 13 * DAY, trial: verifyTrial(ticket({ end: NOW - DAY }), PUB, MACHINE) }).mode).toBe('licensed')
+  })
+
+  it('keeps working offline within the grace period, then falls back to the trial rules', () => {
     expect(accountState({ ...base, now: NOW + 13 * DAY, lastSeen: NOW + 13 * DAY }).mode).toBe('licensed')
-    expect(accountState({ ...base, now: NOW + 15 * DAY, lastSeen: NOW + 15 * DAY }).mode).toBe('trial')
+    const after = accountState({ ...base, now: NOW + 15 * DAY, lastSeen: NOW + 15 * DAY })
+    expect(after).toMatchObject({ mode: 'locked', lock: 'trial_ended' })
+    expect(after.message).toMatch(/confirm your subscription/)
   })
 
-  it('does not let a wound-back clock extend the licence', () => {
-    const s = accountState({ ...base, now: NOW, lastSeen: NOW + 20 * DAY })
+  it('runs the free trial, watermarked, with the days left', () => {
+    const s = accountState({ ...signedOut, now: NOW + 3 * DAY, lastSeen: NOW + 3 * DAY })
+    expect(s).toMatchObject({ mode: 'trial', trialEndsAt: NOW + 14 * DAY, canSignIn: true })
+    expect(s.message).toMatch(/11 days left/)
+    expect(accountState({ ...signedOut, now: NOW + 13.5 * DAY, lastSeen: NOW }).message).toMatch(/1 day left/)
+  })
+
+  it('locks the booth when the trial ends', () => {
+    const s = accountState({ ...signedOut, now: NOW + 14 * DAY, lastSeen: NOW + 14 * DAY })
+    expect(s).toMatchObject({ mode: 'locked', lock: 'trial_ended' })
+    expect(s.message).toMatch(/trial has ended/)
+  })
+
+  it('locks a booth that has never been online to start its trial', () => {
+    expect(accountState({ ...signedOut, trial: null })).toMatchObject({ mode: 'locked', lock: 'needs_internet' })
+  })
+
+  it('does not let a wound-back clock extend a licence or a trial', () => {
+    expect(accountState({ ...base, now: NOW, lastSeen: NOW + 20 * DAY })).toMatchObject({ mode: 'locked', lock: 'clock' })
+    // Clock set before the website issued the ticket, to look like day 1 again.
+    expect(accountState({ ...signedOut, now: NOW - 2 * DAY, lastSeen: 0, trial: verifyTrial(ticket({ iat: NOW }), PUB, MACHINE) })).toMatchObject({ mode: 'locked', lock: 'clock' })
+  })
+
+  it('treats a signed-in account without a subscription like the trial', () => {
+    const s = accountState({ ...base, licence: { ...licence!, active: false } })
     expect(s.mode).toBe('trial')
-    expect(s.message).toMatch(/clock/)
-  })
-
-  it('is trial when signed in without a subscription', () => {
-    expect(accountState({ ...base, licence: { ...licence!, active: false } }).mode).toBe('trial')
-  })
-
-  it('is trial when signed out', () => {
-    expect(accountState({ ...base, signedIn: false, licence: null })).toMatchObject({ mode: 'trial', canSignIn: true })
+    expect(s.message).toMatch(/No active subscription/)
   })
 
   it('turns licensing off only for unpackaged builds without a key (development)', () => {
     expect(accountState({ ...base, configured: false, packaged: false }).mode).toBe('dev')
-    expect(accountState({ ...base, configured: false, packaged: true }).mode).toBe('trial')
+    expect(accountState({ ...base, configured: false, packaged: true }).mode).toBe('locked')
   })
 })
 

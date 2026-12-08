@@ -108,7 +108,7 @@ export function readiness(input: ReadinessInput): { ready: boolean; items: Check
     items.push(
       account.mode === 'licensed'
         ? { key: 'licence', status: 'ok', label: 'Licence', detail: account.email ? `Licensed · ${account.email}` : 'Licensed' }
-        : { key: 'licence', status: 'warn', label: 'Licence', detail: account.message, fix: { label: 'Account', target: 'account' } }
+        : { key: 'licence', status: account.mode === 'locked' ? 'bad' : 'warn', label: 'Licence', detail: account.message, fix: { label: 'Account', target: 'account' } }
     )
   }
 

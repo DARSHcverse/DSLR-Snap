@@ -44,17 +44,40 @@ function textSvg(items: TextItem[], w: number, h: number, vars: { event: string;
   return Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">${nodes}</svg>`)
 }
 
-/** A readable band near the bottom: visible on any background, small enough not to ruin the photo. */
-function watermarkSvg(text: string, w: number, h: number): Buffer {
-  const size = Math.round(w * 0.05)
+/**
+ * The trial mark, in two parts. A readable band near the bottom says where to buy; faint diagonal
+ * text repeated across the whole picture means no crop or retouch gets rid of it, while guests'
+ * faces stay easy to see on screen.
+ */
+export function watermarkSvg(text: string, w: number, h: number): Buffer {
+  const short = Math.min(w, h)
+  const size = Math.round(Math.max(18, w * 0.045))
   const bandH = Math.round(size * 1.9)
   const y = h - Math.round(h * 0.06) - bandH
+  const tile = Math.round(Math.max(18, short * 0.055))
+  const stepX = Math.round(tile * 13)
+  const stepY = Math.round(tile * 4.2)
+  const diagonal = Math.ceil(Math.hypot(w, h))
+  const marks: string[] = []
+  // Rows from beyond the corners, so the rotated pattern still covers every edge.
+  for (let row = 0, ty = -diagonal; ty < diagonal; ty += stepY, row++) {
+    for (let tx = -diagonal + (row % 2) * (stepX / 2); tx < diagonal; tx += stepX) marks.push(`<tspan x="${Math.round(tx)}" y="${Math.round(ty)}">DSLR SNAP TRIAL</tspan>`)
+  }
   return Buffer.from(
     `<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}">` +
-      `<rect x="0" y="${y}" width="${w}" height="${bandH}" fill="#000" fill-opacity="0.45"/>` +
-      `<text x="${w / 2}" y="${y + bandH / 2}" dominant-baseline="central" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="bold" font-size="${size}" fill="#fff" fill-opacity="0.9">${escapeXml(text)}</text>` +
+      `<g transform="translate(${w / 2} ${h / 2}) rotate(-30)">` +
+      `<text font-family="Helvetica, Arial, sans-serif" font-weight="bold" font-size="${tile}" letter-spacing="${Math.round(tile * 0.15)}" fill="#fff" fill-opacity="0.22" stroke="#000" stroke-opacity="0.18" stroke-width="${Math.max(1, Math.round(tile / 18))}">${marks.join('')}</text>` +
+      `</g>` +
+      `<rect x="0" y="${y}" width="${w}" height="${bandH}" fill="#000" fill-opacity="0.55"/>` +
+      `<text x="${w / 2}" y="${y + bandH / 2}" dominant-baseline="central" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-weight="bold" font-size="${size}" fill="#fff" fill-opacity="0.95">${escapeXml(text)}</text>` +
       `</svg>`
   )
+}
+
+/** Lays the trial mark over one image (a GIF or boomerang frame). */
+export async function watermarkFrame(frame: Buffer, text: string): Promise<Buffer> {
+  const { width = 0, height = 0 } = await sharp(frame).metadata()
+  return sharp(frame).composite([{ input: watermarkSvg(text, width, height), left: 0, top: 0 }]).png().toBuffer()
 }
 
 /**

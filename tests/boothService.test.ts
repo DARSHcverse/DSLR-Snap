@@ -15,7 +15,7 @@ import { MockPrinter } from '../src/main/printer/MockPrinter'
 import { PrintQueue } from '../src/main/queue/PrintQueue'
 import { UploadQueue } from '../src/main/queue/UploadQueue'
 
-async function setup(gallery: CloudGallery = new DisabledGallery(), templateId = 'classic-strip-3', qrWaitMs = 1500) {
+async function setup(gallery: CloudGallery = new DisabledGallery(), templateId = 'classic-strip-3', qrWaitMs = 1500, extra: { watermark?: () => string | undefined; blocked?: () => string | undefined } = {}) {
   const dataDir = mkdtempSync(join(tmpdir(), 'booth-'))
   const db = new BoothDatabase(':memory:')
   const ev = db.saveEvent({ name: 'Priya & Tom', date: '2026-10-24', templateId, photosPerSession: 99, countdownSeconds: 3, retakesAllowed: 1, printCopies: 2, autoPrint: true, galleryEnabled: gallery.enabled })
@@ -26,7 +26,7 @@ async function setup(gallery: CloudGallery = new DisabledGallery(), templateId =
   const printQueue = new PrintQueue(db, () => printer)
   const uploadQueue = new UploadQueue(db, gallery)
   const ffPath = locateFfmpeg({ appDir: join(__dirname, '..') })
-  const service = new BoothService({ db, photosRoot: () => dataDir, camera: () => camera, printQueue, uploadQueue, gallery, qrWaitMs, backgroundPath: (id) => join(dataDir, `${id}.jpg`), ffmpeg: ffPath ? new Ffmpeg(ffPath) : undefined })
+  const service = new BoothService({ db, photosRoot: () => dataDir, camera: () => camera, printQueue, uploadQueue, gallery, qrWaitMs, backgroundPath: (id) => join(dataDir, `${id}.jpg`), ffmpeg: ffPath ? new Ffmpeg(ffPath) : undefined, ...extra })
   return { db, ev, service, printQueue, uploadQueue, dataDir, camera }
 }
 
@@ -219,6 +219,30 @@ describe('BoothService end to end (mock hardware)', () => {
       await fake.stop()
     }
   }, 120_000)
+
+  it('refuses to start a session while the booth is locked (trial over)', async () => {
+    let blocked: string | undefined = 'Your free trial has ended.'
+    const { service } = await setup(undefined, undefined, undefined, { blocked: () => blocked })
+    expect(() => service.startSession()).toThrow(/trial has ended/)
+    blocked = undefined
+    expect(service.startSession().sessionId).toBeTruthy()
+  })
+
+  it('puts the trial mark on the GIF too, not only the print', async () => {
+    const frame0 = async (watermark?: string) => {
+      const { service } = await setup(undefined, undefined, undefined, { watermark: () => watermark })
+      const { sessionId } = service.startSession()
+      const shots = []
+      for (let i = 0; i < 3; i++) shots.push((await service.capture(sessionId)).path)
+      const res = await service.finish(sessionId, shots, 'k')
+      return sharp(res.session.gifPath!, { page: 0 }).raw().toBuffer()
+    }
+    const [plain, marked] = await Promise.all([frame0(), frame0('DSLR Snap free trial · dslrsnap.com')])
+    let changed = 0
+    for (let i = 0; i < plain.length; i += 3) if (Math.abs(plain[i] - marked[i]) > 12) changed++
+    // The diagonal pattern covers the frame, so a good share of pixels change, not just a strip.
+    expect(changed / (plain.length / 3)).toBeGreaterThan(0.08)
+  })
 
   it('makes a looping GIF of the session photos and lists the session in the guest gallery', async () => {
     const { db, ev, service } = await setup()

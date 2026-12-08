@@ -317,7 +317,8 @@ export interface FinishResult {
 }
 
 /** Licence status of this booth (see src/main/licence). */
-export type AccountMode = 'licensed' | 'trial' | 'dev'
+/** licensed: paid. trial: free trial running (watermark). locked: no session can start. dev: developer build. */
+export type AccountMode = 'licensed' | 'trial' | 'locked' | 'dev'
 
 export interface AccountState {
   mode: AccountMode
@@ -327,6 +328,10 @@ export interface AccountState {
   plan?: 'monthly' | 'yearly' | null
   /** When the booth must next be online to stay licensed. */
   offlineUntil?: number
+  /** When this computer's free trial ends (or ended). */
+  trialEndsAt?: number
+  /** Why a locked booth is locked. */
+  lock?: 'trial_ended' | 'needs_internet' | 'clock'
   signedIn: boolean
   /** Sign-in is possible (this build knows the website and its public key). */
   canSignIn: boolean

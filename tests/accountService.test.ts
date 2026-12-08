@@ -1,6 +1,6 @@
 import { generateKeyPairSync, sign } from 'node:crypto'
 import { describe, expect, it } from 'vitest'
-import { AccountService, type AccountStore } from '../src/main/licence/AccountService'
+import { AccountService, type AccountStore, WATERMARK } from '../src/main/licence/AccountService'
 import { hashMachineId, pkceChallenge } from '../src/main/licence/licence'
 
 const { publicKey, privateKey } = generateKeyPairSync('ed25519')
@@ -13,9 +13,17 @@ function licence(active = true): string {
   return `${body}.${sign(null, Buffer.from(body), privateKey).toString('base64url')}`
 }
 
+const DAY = 86_400_000
+
+/** The website's trial ticket for this PC: started at `start`, 14 days long. */
+function trialTicket(start = NOW): string {
+  const body = Buffer.from(JSON.stringify({ t: 'trial', dev: MACHINE, start, end: start + 14 * DAY, iat: NOW })).toString('base64url')
+  return `${body}.${sign(null, Buffer.from(body), privateKey).toString('base64url')}`
+}
+
 /** A stand-in for dslrsnap.com's /api/app routes with the same rules (one-time code bound to the PKCE challenge). */
 function fakeSite() {
-  const site = { challenge: '', code: 'ABCD2345', online: true, revoked: false, active: true, opened: '' }
+  const site = { challenge: '', code: 'ABCD2345', online: true, revoked: false, active: true, opened: '', trialStart: NOW, trialAsks: 0 }
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
   const fetchFn = (async (url: string, init: RequestInit) => {
     if (!site.online) throw new TypeError('fetch failed')
@@ -28,13 +36,19 @@ function fakeSite() {
       if (site.revoked) return json(401, { error: 'signed_out', message: 'Signed out' })
       return json(200, { licence: licence(site.active) })
     }
+    if (url.endsWith('/api/app/trial')) {
+      site.trialAsks++
+      return json(200, { trial: trialTicket(site.trialStart) })
+    }
     return json(200, {})
   }) as unknown as typeof fetch
   return { site, fetchFn }
 }
 
-function setup() {
+/** `trial: false` is a booth that has never reached the website. */
+function setup({ trial = true, now = NOW } = {}) {
   const data = new Map<string, string>()
+  if (trial) data.set('account.trial', trialTicket())
   const store: AccountStore = { get: (k) => data.get(k), set: (k, v) => (v === null ? data.delete(k) : data.set(k, v)) }
   const { site, fetchFn } = fakeSite()
   const svc = new AccountService({
@@ -50,17 +64,46 @@ function setup() {
       site.challenge = new URL(u).searchParams.get('challenge')!
     },
     fetch: fetchFn,
-    now: () => NOW
+    now: () => now
   })
   const stateParam = () => new URL(site.opened).searchParams.get('state')!
   return { svc, site, data, stateParam }
 }
 
 describe('AccountService', () => {
-  it('starts in trial mode with a watermark', () => {
+  it('runs the free trial with a watermark', () => {
     const { svc } = setup()
-    expect(svc.state()).toMatchObject({ mode: 'trial', signedIn: false })
-    expect(svc.watermark()).toBe('DSLR Snap · trial')
+    expect(svc.state()).toMatchObject({ mode: 'trial', signedIn: false, trialEndsAt: NOW + 14 * DAY })
+    expect(svc.watermark()).toBe(WATERMARK)
+    expect(svc.blocked()).toBeUndefined()
+  })
+
+  it('blocks guests until the booth has been online once, then starts the trial', async () => {
+    const { svc, site } = setup({ trial: false })
+    expect(svc.state()).toMatchObject({ mode: 'locked', lock: 'needs_internet' })
+    expect(svc.blocked()).toMatch(/internet once to start your free trial/)
+    expect(svc.watermark()).toBe(WATERMARK)
+    site.online = false
+    await svc.refreshTrial()
+    expect(svc.state().mode).toBe('locked')
+    site.online = true
+    await svc.refreshTrial()
+    expect(svc.state().mode).toBe('trial')
+    expect(site.trialAsks).toBe(1)
+  })
+
+  it('locks the booth when the trial is over, even after reinstalling', async () => {
+    // Reinstalled 20 days after the trial started: no data on the PC, but the website remembers.
+    const { svc } = setup({ trial: false, now: NOW + 20 * DAY })
+    await svc.refreshTrial()
+    expect(svc.state()).toMatchObject({ mode: 'locked', lock: 'trial_ended' })
+    expect(svc.blocked()).toMatch(/trial has ended/)
+  })
+
+  it('ignores a forged trial from the website', async () => {
+    const { svc, data } = setup({ trial: false })
+    data.set('account.trial', trialTicket().replace(/\.[^.]+$/, '.AAAA'))
+    expect(svc.state().mode).toBe('locked')
   })
 
   it('signs in through the browser link and removes the watermark', async () => {
@@ -70,6 +113,7 @@ describe('AccountService', () => {
     expect(await svc.handleDeepLink(`dslrsnap://auth?code=${site.code}&state=${stateParam()}`)).toBe(true)
     expect(svc.state()).toMatchObject({ mode: 'licensed', email: 'op@example.com' })
     expect(svc.watermark()).toBeUndefined()
+    expect(svc.blocked()).toBeUndefined()
   })
 
   it('ignores a link it did not start (wrong state)', async () => {

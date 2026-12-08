@@ -65,6 +65,7 @@ export default function Admin({ onExit }: { onExit: () => void }) {
       if (devices?.printer.queueLength) return <span className="side-badge">{devices.printer.queueLength}</span>
     }
     if (t === 'account' && account?.mode === 'trial') return <span className="side-badge busy">Trial</span>
+    if (t === 'account' && account?.mode === 'locked') return <span className="side-badge bad">!</span>
     return null
   }
 

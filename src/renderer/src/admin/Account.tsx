@@ -13,6 +13,17 @@ export function useAccount(): AccountState | null {
 
 const PLAN = { monthly: 'Monthly plan', yearly: 'Yearly plan' } as const
 
+/** The short licence label: Licensed, "Trial · 9 days left", "Trial ended"… */
+export function licenceLabel(state: AccountState, now = Date.now()): { text: string; tone: '' | 'ok' | 'busy' | 'bad' } {
+  if (state.mode === 'licensed') return { text: 'Licensed', tone: 'ok' }
+  if (state.mode === 'dev') return { text: 'Developer build', tone: '' }
+  if (state.mode === 'trial') {
+    const days = state.trialEndsAt ? Math.max(1, Math.ceil((state.trialEndsAt - now) / 86_400_000)) : 0
+    return { text: days ? `Trial · ${days} day${days === 1 ? '' : 's'} left` : 'Trial', tone: 'busy' }
+  }
+  return { text: state.lock === 'trial_ended' ? 'Trial ended' : state.lock === 'clock' ? 'Check the clock' : 'Trial not started', tone: 'bad' }
+}
+
 export default function AccountTab() {
   const state = useAccount()
   const [waiting, setWaiting] = useState(false)
@@ -45,11 +56,14 @@ export default function AccountTab() {
       <div className="card">
         <h3>Licence</h3>
         <p>
-          <span className={`pill ${state.mode === 'licensed' ? 'ok' : state.mode === 'trial' ? 'busy' : ''}`}>
-            {state.mode === 'licensed' ? 'Licensed' : state.mode === 'trial' ? 'Trial' : 'Developer build'}
-          </span>
+          <span className={`pill ${licenceLabel(state).tone}`}>{licenceLabel(state).text}</span>
         </p>
         <p className="muted">{state.mode === 'licensed' ? 'Photos and prints have no watermark.' : state.message}</p>
+        {state.mode === 'locked' && (
+          <div className="row">
+            <button className="btn" onClick={() => run(() => window.booth.accountRefresh())}>Check again</button>
+          </div>
+        )}
         {state.signedIn && (
           <p className="muted small">
             Signed in as {state.email}

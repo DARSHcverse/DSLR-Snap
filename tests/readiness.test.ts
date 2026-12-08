@@ -87,6 +87,13 @@ describe('readiness', () => {
     expect(item({ ...base, diskFreeBytes: 5.5 * GB }, 'disk')).toMatchObject({ status: 'warn', detail: expect.stringContaining('5.5 GB free') })
   })
 
+  it('blocks the event when the trial is over, and only warns while it runs', () => {
+    const locked = readiness({ ...base, account: { mode: 'locked', lock: 'trial_ended', message: 'Your free trial has ended.', signedIn: false, canSignIn: true } })
+    expect(locked.ready).toBe(false)
+    expect(locked.items.find((i) => i.key === 'licence')).toMatchObject({ status: 'bad', fix: { target: 'account' } })
+    expect(item({ ...base, account: { mode: 'trial', message: 'Free trial: 9 days left.', signedIn: false, canSignIn: true } }, 'licence')?.status).toBe('warn')
+  })
+
   it('leaves the licence out of developer builds', () => {
     expect(item({ ...base, account: { mode: 'dev', message: '', signedIn: false, canSignIn: false } }, 'licence')).toBeUndefined()
   })

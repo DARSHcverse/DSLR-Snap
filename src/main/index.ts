@@ -725,7 +725,11 @@ function registerIpc(): void {
   handle('accountState', () => account.state())
   handle('accountSignIn', () => account.startSignIn())
   handle('accountRedeemCode', (code: string) => account.redeemCode(String(code)))
-  handle('accountRefresh', () => account.refresh())
+  handle('accountRefresh', async () => {
+    await account.refresh()
+    await account.refreshTrial()
+    return account.state()
+  })
   handle('accountSignOut', () => account.signOut())
   handle('setupInfo', () => setupTransfer.info())
   handle('setupSave', (includePin: boolean) => setupTransfer.save(!!includePin))
@@ -1060,6 +1064,7 @@ app.whenReady().then(async () => {
     gallery,
     log: (level, m) => void log(level, m),
     watermark: () => account.watermark(),
+    blocked: () => account.blocked(),
     backgroundPath,
     ffmpeg,
     gopro,

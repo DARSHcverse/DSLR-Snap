@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto'
 import { EventEmitter } from 'node:events'
-import { accountState, type AccountState, type LicencePayload, pkceChallenge, verifyLicence } from './licence'
+import { accountState, type AccountState, type LicencePayload, pkceChallenge, type TrialTicket, verifyLicence, verifyTrial } from './licence'
 
 export interface AccountStore {
   get(key: string): string | undefined
@@ -29,9 +29,14 @@ export interface AccountDeps {
   log?: (level: 'info' | 'warn', msg: string) => void
 }
 
-const KEY = { licence: 'account.licence', refresh: 'account.refresh', lastSeen: 'account.lastSeen' }
+const KEY = { licence: 'account.licence', refresh: 'account.refresh', lastSeen: 'account.lastSeen', trial: 'account.trial' }
 const PENDING_TTL_MS = 15 * 60_000
 export const REFRESH_EVERY_MS = 6 * 60 * 60_000
+/** How often a booth that hasn't started its trial yet (no internet so far) tries again. */
+export const TRIAL_RETRY_MS = 2 * 60_000
+
+/** The trial watermark: names the product and where to buy it, on every photo, GIF and video. */
+export const WATERMARK = 'DSLR Snap free trial · dslrsnap.com'
 
 export class AccountError extends Error {
   constructor(public code: string, message: string) {
@@ -46,6 +51,7 @@ export class AccountError extends Error {
 export class AccountService extends EventEmitter {
   private pending?: { verifier: string; state: string; at: number }
   private timer?: NodeJS.Timeout
+  private trialTimer?: NodeJS.Timeout
 
   constructor(private deps: AccountDeps) {
     super()
@@ -61,6 +67,11 @@ export class AccountService extends EventEmitter {
   private licence(): LicencePayload | null {
     const token = this.deps.store.get(KEY.licence)
     return token && this.configured ? verifyLicence(token, this.deps.publicKey, this.deps.machineHash) : null
+  }
+
+  private trial(): TrialTicket | null {
+    const token = this.deps.store.get(KEY.trial)
+    return token && this.configured ? verifyTrial(token, this.deps.publicKey, this.deps.machineHash) : null
   }
 
   private refreshToken(): string | undefined {
@@ -81,6 +92,7 @@ export class AccountService extends EventEmitter {
       configured: this.configured,
       packaged: this.deps.packaged,
       licence: this.licence(),
+      trial: this.trial(),
       signedIn: !!this.refreshToken(),
       now,
       lastSeen
@@ -112,9 +124,34 @@ export class AccountService extends EventEmitter {
     return this.deps.accountUrl
   }
 
-  /** Text stamped on photos while unlicensed; undefined when licensed (or in a developer build). */
+  /** Text stamped on everything the booth makes while unlicensed; undefined when licensed (or in a developer build). */
   watermark(): string | undefined {
-    return this.state().mode === 'trial' ? 'DSLR Snap · trial' : undefined
+    const { mode } = this.state()
+    return mode === 'licensed' || mode === 'dev' ? undefined : WATERMARK
+  }
+
+  /** Why guests can't start a session right now, or undefined when they can. */
+  blocked(): string | undefined {
+    const s = this.state()
+    return s.mode === 'locked' ? s.message : undefined
+  }
+
+  /**
+   * Asks the website for this computer's trial ticket. The first ask starts the trial; later asks
+   * return the same start date, so reinstalling doesn't reset it. Offline is fine: the stored ticket
+   * keeps counting down, and a booth without one tries again every few minutes.
+   */
+  async refreshTrial(): Promise<void> {
+    if (!this.configured) return
+    try {
+      const res = await this.post<{ trial: string }>('/api/app/trial', { machine: this.deps.machineHash })
+      if (!verifyTrial(res.trial, this.deps.publicKey, this.deps.machineHash)) throw new Error('the website sent a trial this app could not verify')
+      const changed = this.deps.store.get(KEY.trial) !== res.trial
+      this.deps.store.set(KEY.trial, res.trial)
+      if (changed) this.emit('changed')
+    } catch (e) {
+      this.deps.log?.('warn', `trial check failed: ${e instanceof Error ? e.message : e}`)
+    }
   }
 
   /** Opens the website in the default browser; it comes back via dslrsnap://auth or a typed code. */
@@ -186,12 +223,18 @@ export class AccountService extends EventEmitter {
   }
 
   start(): void {
-    void this.refresh()
-    this.timer = setInterval(() => void this.refresh(), REFRESH_EVERY_MS)
+    const tick = () => void this.refresh().then(() => this.refreshTrial())
+    tick()
+    this.timer = setInterval(tick, REFRESH_EVERY_MS)
+    // Until the first trial check gets through, keep trying (the booth can't run without it).
+    this.trialTimer = setInterval(() => {
+      if (!this.trial()) void this.refreshTrial()
+    }, TRIAL_RETRY_MS)
   }
 
   stop(): void {
     clearInterval(this.timer)
+    clearInterval(this.trialTimer)
   }
 
   private save(refreshToken: string, licence: string): void {
