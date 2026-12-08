@@ -36,5 +36,8 @@ export const MAX_DEVICES = 2;
 /** Extra booth computers on top of the included 2, billed as a quantity on the subscription. */
 export const EXTRA_COMPUTER = { yearly: "$50/year", monthly: "$5/month" } as const;
 
+/** How long a new computer's free trial runs (watermarked), before guests can't start a session. */
+export const TRIAL_DAYS = 14;
+
 /** How long a booth keeps working without reaching the website. */
 export const OFFLINE_GRACE_DAYS = 14;

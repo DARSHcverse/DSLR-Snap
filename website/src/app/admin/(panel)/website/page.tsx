@@ -2,11 +2,13 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { BarChart } from "@/components/admin/BarChart";
-import { ago, Tile } from "@/components/admin/bits";
+import { ago, StatusBadge, Tile } from "@/components/admin/bits";
 import { listCustomers } from "@/lib/admin/data";
 import { adminHref, requireAdmin } from "@/lib/admin/server";
 import { type Period, PERIODS, websiteStats } from "@/lib/admin/siteStats";
 import { EVENTS } from "@/lib/track";
+import { TRIAL_DAYS } from "@/lib/plans";
+import { extendTrial } from "./actions";
 
 export const metadata: Metadata = { title: "Website" };
 
@@ -43,6 +45,7 @@ async function Website({ searchParams }: Pick<PageProps<"/admin/website">, "sear
   const funnel = [
     { label: "Visited the site", value: s.visitors },
     { label: "Downloaded the app", value: s.downloaders },
+    { label: "Opened the app (trial started)", value: s.trialsStarted },
     { label: "Created an account", value: s.signups },
     { label: "Connected a booth computer", value: s.connected },
     ...(s.newPaying !== null ? [{ label: "Started paying", value: s.newPaying }] : []),
@@ -128,6 +131,55 @@ async function Website({ searchParams }: Pick<PageProps<"/admin/website">, "sear
           </table>
         ) : (
           <p className="px-5 pt-3 pb-5 text-sm text-muted">No downloads yet.</p>
+        )}
+      </section>
+
+      <section id="trials" className="overflow-x-auto rounded-card border border-line bg-surface">
+        <h2 className="px-5 pt-5 text-sm font-semibold">Trial computers</h2>
+        <p className="px-5 pt-1 text-xs text-muted">Every computer that has opened DSLR Snap. The trial is {TRIAL_DAYS} days from the first time it opens; after that guests can&apos;t start a session until it&apos;s signed in to a paid plan.</p>
+        {s.trials.length ? (
+          <table className="mt-3 w-full min-w-[760px] text-left text-sm">
+            <thead className="text-muted">
+              <tr className="border-y border-line">
+                <th className="px-5 py-2.5 font-medium">Computer</th>
+                <th className="px-5 py-2.5 font-medium">Opened first</th>
+                <th className="px-5 py-2.5 font-medium">Last seen</th>
+                <th className="px-5 py-2.5 font-medium">Trial</th>
+                <th className="px-5 py-2.5 font-medium">Account</th>
+                <th className="px-5 py-2.5 font-medium">More time</th>
+              </tr>
+            </thead>
+            <tbody>
+              {s.trials.map((t) => {
+                const left = t.daysLeft;
+                return (
+                  <tr key={t.machine} className="border-b border-line/60 last:border-0">
+                    <td className="px-5 py-2.5 font-mono text-xs text-muted" title={t.machine}>{t.machine.slice(0, 10)}</td>
+                    <td className="px-5 py-2.5 whitespace-nowrap">{ago(t.startedAt)}</td>
+                    <td className="px-5 py-2.5 whitespace-nowrap text-muted">{ago(t.lastSeenAt)} · {n(t.checks)} checks</td>
+                    <td className="px-5 py-2.5 whitespace-nowrap">{left > 0 ? `${left} day${left === 1 ? "" : "s"} left` : <span className="text-bad">Ended</span>}</td>
+                    <td className="px-5 py-2.5">
+                      {t.customer ? (
+                        <Link href={adminHref(`customers/${t.customer.id}`)} className="inline-flex items-center gap-2 text-accent hover:underline">{t.customer.email} <StatusBadge status={t.customer.status} /></Link>
+                      ) : (
+                        <span className="text-muted">Not signed in</span>
+                      )}
+                    </td>
+                    <td className="px-5 py-2.5">
+                      <form action={extendTrial} className="flex gap-1">
+                        <input type="hidden" name="machine" value={t.machine} />
+                        {[7, 14].map((d) => (
+                          <button key={d} name="days" value={d} className="rounded-lg border border-line px-2 py-1 text-xs hover:bg-surface-2">+{d} days</button>
+                        ))}
+                      </form>
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
+        ) : (
+          <p className="px-5 pt-3 pb-5 text-sm text-muted">No computer has opened the new version yet.</p>
         )}
       </section>
 

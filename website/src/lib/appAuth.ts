@@ -1,5 +1,5 @@
 import { createHash, createPrivateKey, randomBytes, randomInt, sign, timingSafeEqual } from "node:crypto";
-import { MAX_DEVICES, OFFLINE_GRACE_DAYS, type PlanId } from "./plans";
+import { MAX_DEVICES, OFFLINE_GRACE_DAYS, type PlanId, TRIAL_DAYS } from "./plans";
 
 // Pure rules for signing the desktop app in. Kept free of Next.js and database code so they're unit-tested.
 
@@ -156,6 +156,24 @@ export function signLicence(
     iat: input.now,
     exp: licenceExpiry(input.entitlement, input.now),
   };
+  const key = createPrivateKey({ key: Buffer.from(privateKeyB64, "base64"), format: "der", type: "pkcs8" });
+  const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
+  return `${body}.${sign(null, Buffer.from(body), key).toString("base64url")}`;
+}
+
+/** The app's record of when a computer's trial started; the app checks it like a licence (no `v`, so it's never one). */
+export interface TrialTicket {
+  t: "trial";
+  dev: string;
+  start: number;
+  end: number;
+  iat: number;
+}
+
+/** The signed trial ticket for one computer: TRIAL_DAYS from the first time it asked, or longer if the admin extended it. */
+export function signTrial(input: { machineHash: string; startedAt: number; extendedUntil?: number | null; now: number }, privateKeyB64: string): string {
+  const end = Math.max(input.startedAt + TRIAL_DAYS * DAY, input.extendedUntil ?? 0);
+  const payload: TrialTicket = { t: "trial", dev: input.machineHash, start: input.startedAt, end, iat: input.now };
   const key = createPrivateKey({ key: Buffer.from(privateKeyB64, "base64"), format: "der", type: "pkcs8" });
   const body = Buffer.from(JSON.stringify(payload)).toString("base64url");
   return `${body}.${sign(null, Buffer.from(body), key).toString("base64url")}`;

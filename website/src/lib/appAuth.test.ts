@@ -1,7 +1,7 @@
 import { createHash, generateKeyPairSync } from "node:crypto";
 import { describe, expect, it } from "vitest";
 // The app's own verifier: proves the website issues licences the app accepts.
-import { verifyLicence } from "../../../src/main/licence/licence";
+import { accountState, verifyLicence, verifyTrial } from "../../../src/main/licence/licence";
 import {
   cleanDeviceName,
   deviceLimit,
@@ -12,6 +12,7 @@ import {
   pkceMatches,
   safeNext,
   signLicence,
+  signTrial,
   withComplimentary,
 } from "./appAuth";
 
@@ -80,6 +81,20 @@ describe("licences", () => {
   it("never outlast a cancelled plan by more than 3 days", () => {
     expect(licenceExpiry({ ...active, cancelAtPeriodEnd: true, periodEnd: NOW + 2 * DAY }, NOW)).toBe(NOW + 5 * DAY);
     expect(licenceExpiry({ ...active, cancelAtPeriodEnd: true, periodEnd: NOW + 60 * DAY }, NOW)).toBe(NOW + 14 * DAY);
+  });
+});
+
+describe("trial tickets", () => {
+  it("are accepted by the app, run 14 days from the first ask, and only on that computer", () => {
+    const token = signTrial({ machineHash: MACHINE, startedAt: NOW - 3 * DAY, now: NOW }, PRIV);
+    const t = verifyTrial(token, PUB, MACHINE);
+    expect(t).toMatchObject({ t: "trial", start: NOW - 3 * DAY, end: NOW + 11 * DAY, iat: NOW });
+    expect(verifyTrial(token, PUB, "f".repeat(64))).toBeNull();
+    // Never mistaken for a licence.
+    expect(verifyLicence(token, PUB, MACHINE)).toBeNull();
+    const state = (now: number) => accountState({ configured: true, packaged: true, licence: null, trial: t, signedIn: false, now, lastSeen: 0 });
+    expect(state(NOW).mode).toBe("trial");
+    expect(state(NOW + 11 * DAY).mode).toBe("locked");
   });
 });
 
