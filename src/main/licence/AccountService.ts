@@ -29,7 +29,7 @@ export interface AccountDeps {
   log?: (level: 'info' | 'warn', msg: string) => void
 }
 
-const KEY = { licence: 'account.licence', refresh: 'account.refresh', lastSeen: 'account.lastSeen', trial: 'account.trial' }
+const KEY = { licence: 'account.licence', refresh: 'account.refresh', lastSeen: 'account.lastSeen', trial: 'account.trial', reminder: 'account.trialReminder' }
 const PENDING_TTL_MS = 15 * 60_000
 /** Upgrade goes through signup and checkout first, which can take a while. */
 const UPGRADE_PENDING_TTL_MS = 60 * 60_000
@@ -94,7 +94,7 @@ export class AccountService extends EventEmitter {
     const now = this.now
     const lastSeen = Number(this.deps.store.get(KEY.lastSeen)) || 0
     if (now > lastSeen) this.deps.store.set(KEY.lastSeen, String(now))
-    return accountState({
+    const state = accountState({
       configured: this.configured,
       packaged: this.deps.packaged,
       licence: this.licence(),
@@ -103,6 +103,17 @@ export class AccountService extends EventEmitter {
       now,
       lastSeen
     })
+    const reminder = this.deps.store.get(KEY.reminder)
+    return reminder ? { ...state, reminderEmail: reminder } : state
+  }
+
+  /** "Email me before my trial ends": saved on the website (it sends the emails). Empty clears it. */
+  async setTrialReminder(email: string): Promise<AccountState> {
+    if (!this.configured) throw new AccountError('not_configured', 'This build of DSLR Snap cannot reach the website.')
+    const res = await this.post<{ email: string | null }>('/api/app/trial-reminder', { machine: this.deps.machineHash, email: email.trim() })
+    this.deps.store.set(KEY.reminder, res.email || null)
+    this.emit('changed')
+    return this.state()
   }
 
   /** What the booth sends to the website's /api/app routes; null when signed out. */

@@ -167,6 +167,8 @@ export interface BoothApi {
   accountSignIn(): Promise<void>
   /** Upgrade button: 'sign_in' = waiting for the browser to hand back a code; 'browser' = plans page opened. */
   accountUpgrade(): Promise<'sign_in' | 'browser'>
+  /** Email me before my trial ends; '' stops it. */
+  accountTrialReminder(email: string): Promise<AccountState>
   /** The code shown on the website, when the browser couldn't open the app by itself. */
   accountRedeemCode(code: string): Promise<AccountState>
   accountRefresh(): Promise<AccountState>

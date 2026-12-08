@@ -338,6 +338,8 @@ export interface AccountState {
   offlineUntil?: number
   /** When this computer's free trial ends (or ended). */
   trialEndsAt?: number
+  /** Where the website will email before the trial ends (the operator asked for it). */
+  reminderEmail?: string
   /** Why a locked booth is locked. */
   lock?: 'trial_ended' | 'needs_internet' | 'clock'
   signedIn: boolean

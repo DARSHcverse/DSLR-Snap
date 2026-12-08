@@ -94,7 +94,7 @@ export default function Admin({ onExit }: { onExit: () => void }) {
         <button className="btn primary side-start" onClick={onExit}>▶ <span className="side-text">Start booth</span></button>
       </aside>
       <main className="admin-body">
-        <TrialStrip account={account} onSignIn={() => { setUpgrading(true); setTab('account') }} />
+        <TrialStrip account={account} onSignIn={() => { setUpgrading(true); setTab('account') }} onOpenAccount={() => setTab('account')} />
         {tab === 'home' && <Home devices={devices} account={account} onStart={onExit} onNavigate={setTab} />}
         {tab === 'events' && <EventsTab devices={devices} onLaunch={onExit} />}
         {tab === 'templates' && <TemplatesTab />}

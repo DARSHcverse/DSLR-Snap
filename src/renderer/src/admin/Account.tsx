@@ -26,7 +26,7 @@ export function licenceLabel(state: AccountState, now = Date.now()): { text: str
 }
 
 /** The strip across the top of the operator menu while the booth has no plan, with the Upgrade button. */
-export function TrialStrip({ account, onSignIn }: { account: AccountState | null; onSignIn: () => void }) {
+export function TrialStrip({ account, onSignIn, onOpenAccount }: { account: AccountState | null; onSignIn: () => void; onOpenAccount: () => void }) {
   const banner = trialBanner(account)
   if (!banner) return null
   const upgrade = async () => {
@@ -35,7 +35,10 @@ export function TrialStrip({ account, onSignIn }: { account: AccountState | null
   return (
     <div className={`trial-strip ${banner.tone}`} role="status">
       <span>{banner.text}</span>
-      {banner.canUpgrade && <button className="btn primary small" onClick={upgrade}>Upgrade</button>}
+      <span className="row">
+        {account?.mode === 'trial' && !account.reminderEmail && <button className="btn ghost small" onClick={onOpenAccount}>Email me a reminder</button>}
+        {banner.canUpgrade && <button className="btn primary small" onClick={upgrade}>Upgrade</button>}
+      </span>
     </div>
   )
 }
@@ -80,6 +83,7 @@ export default function AccountTab({ upgrading = false }: { upgrading?: boolean 
           <span className={`pill ${licenceLabel(state).tone}`}>{licenceLabel(state).text}</span>
         </p>
         <p className="muted">{state.mode === 'licensed' ? 'Photos and prints have no watermark.' : state.message}</p>
+        {state.mode === 'trial' && <TrialReminder current={state.reminderEmail} />}
         {state.mode === 'locked' && (
           <div className="row">
             <button className="btn" onClick={() => run(() => window.booth.accountRefresh())}>Check again</button>
@@ -154,6 +158,44 @@ export default function AccountTab({ upgrading = false }: { upgrading?: boolean 
         </p>
       </div>
     </section>
+  )
+}
+
+/** "Email me before my trial ends": two emails at most, 3 days before and when it ends. */
+function TrialReminder({ current }: { current?: string }) {
+  const [email, setEmail] = useState('')
+  const [msg, setMsg] = useState<string | null>(null)
+  const [busy, setBusy] = useState(false)
+  const save = async (value: string) => {
+    setBusy(true)
+    setMsg(null)
+    try {
+      await window.booth.accountTrialReminder(value)
+      setEmail('')
+    } catch (e) {
+      setMsg(String(e instanceof Error ? e.message : e).replace(/^Error invoking remote method '[^']+': (Account)?Error: /, ''))
+    } finally {
+      setBusy(false)
+    }
+  }
+  if (current) {
+    return (
+      <p className="muted small">
+        We'll email {current} 3 days before the trial ends.{' '}
+        <button className="btn ghost small" disabled={busy} onClick={() => save('')}>Stop reminder</button>
+      </p>
+    )
+  }
+  return (
+    <form className="field" onSubmit={(e) => { e.preventDefault(); void save(email) }}>
+      <span className="field-label">Email me before my trial ends (optional)</span>
+      <div className="row">
+        <input type="email" value={email} onChange={(e) => setEmail(e.target.value)} placeholder="you@example.com" autoComplete="email" style={{ width: 260 }} />
+        <button className="btn" disabled={busy || !email.includes('@')}>Remind me</button>
+      </div>
+      <span className="muted small">Two emails at most: 3 days before it ends, and when it has ended. Nothing else.</span>
+      {msg && <span className="small" style={{ color: 'var(--bad)' }}>{msg}</span>}
+    </form>
   )
 }
 

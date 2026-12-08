@@ -23,7 +23,7 @@ function trialTicket(start = NOW): string {
 
 /** A stand-in for dslrsnap.com's /api/app routes with the same rules (one-time code bound to the PKCE challenge). */
 function fakeSite() {
-  const site = { challenge: '', code: 'ABCD2345', online: true, revoked: false, active: true, opened: '', trialStart: NOW, trialAsks: 0 }
+  const site = { challenge: '', code: 'ABCD2345', online: true, revoked: false, active: true, opened: '', trialStart: NOW, trialAsks: 0, reminder: '' as string | null }
   const json = (status: number, body: unknown) => new Response(JSON.stringify(body), { status, headers: { 'content-type': 'application/json' } })
   const fetchFn = (async (url: string, init: RequestInit) => {
     if (!site.online) throw new TypeError('fetch failed')
@@ -35,6 +35,10 @@ function fakeSite() {
     if (url.endsWith('/api/app/licence')) {
       if (site.revoked) return json(401, { error: 'signed_out', message: 'Signed out' })
       return json(200, { licence: licence(site.active) })
+    }
+    if (url.endsWith('/api/app/trial-reminder')) {
+      site.reminder = body.email
+      return body.email === 'bad' ? json(400, { error: 'invalid_email', message: "That email address doesn't look right." }) : json(200, { ok: true, email: body.email ? body.email.toLowerCase() : null })
     }
     if (url.endsWith('/api/app/trial')) {
       site.trialAsks++
@@ -114,6 +118,17 @@ describe('AccountService', () => {
     expect(svc.state()).toMatchObject({ mode: 'licensed', email: 'op@example.com' })
     expect(svc.watermark()).toBeUndefined()
     expect(svc.blocked()).toBeUndefined()
+  })
+
+  it('saves a trial reminder email on the website and shows it, and can clear it', async () => {
+    const { svc, site } = setup()
+    await svc.setTrialReminder('Op@Example.com')
+    expect(site.reminder).toBe('Op@Example.com')
+    expect(svc.state().reminderEmail).toBe('op@example.com')
+    await expect(svc.setTrialReminder('bad')).rejects.toThrow(/doesn't look right/)
+    expect(svc.state().reminderEmail).toBe('op@example.com')
+    await svc.setTrialReminder('')
+    expect(svc.state().reminderEmail).toBeUndefined()
   })
 
   describe('upgrade', () => {
