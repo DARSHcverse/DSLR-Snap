@@ -22,6 +22,8 @@ export async function GET(request: Request) {
   const db = supabaseAdmin();
   // Website visit and click records are kept for 13 months, enough to compare a year on year.
   await db.from("site_events").delete().lt("at", new Date(Date.now() - 400 * 86_400_000).toISOString());
+  // Trial records: 2 years after the computer last checked in (privacy policy).
+  await db.from("app_trials").delete().lt("last_seen_at", new Date(Date.now() - 730 * 86_400_000).toISOString());
   const cutoff = new Date(Date.now() - RETENTION_DAYS * 86_400_000).toISOString();
   const { data: old } = await db.from("gallery_sessions").select("id, files").lt("created_at", cutoff).limit(BATCH);
   const rows = (old ?? []) as { id: string; files: GalleryFile[] }[];

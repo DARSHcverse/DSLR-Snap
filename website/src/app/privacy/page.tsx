@@ -34,6 +34,7 @@ export default function PrivacyPage() {
           <li><strong>Billing:</strong> handled by Stripe. We receive your plan, payment status, billing country and the last four digits of your card, never your full card number.</li>
           <li><strong>Booth computers:</strong> each computer&apos;s name and a one-way fingerprint of its ID, to apply your plan&apos;s computer limit. The raw ID never leaves the computer.</li>
           <li><strong>Free trial:</strong> when the app first opens, it sends the same one-way fingerprint so we can date the 14-day trial. We keep the fingerprint, when the trial started and when the app last checked in. Nothing else about the computer or its user is sent.</li>
+          <li><strong>Trial reminder (optional):</strong> if you type an email address under Account in the app, we email it twice at most: 3 days before the trial ends and when it has ended. You can stop it there at any time, and it&apos;s deleted with the trial record.</li>
           <li><strong>Support:</strong> what you send us by chat, the contact form or email.</li>
           <li><strong>Emails:</strong> whether you want product update emails.</li>
         </ul>

@@ -22,7 +22,7 @@ describe("email design", () => {
   });
 
   it("every email has the signature, both addresses and a plain-text version", () => {
-    for (const e of [t.welcome(), t.resetPassword("https://x"), t.planEnded(), t.reauthCode("123456")]) {
+    for (const e of [t.welcome(), t.resetPassword("https://x"), t.planEnded(), t.reauthCode("123456"), t.trialEnding({ endsAt: Date.UTC(2026, 11, 20) }), t.trialEnded()]) {
       expect(e.html).toContain("The DSLR Snap team");
       expect(e.html).toContain("hello@dslrsnap.com");
       expect(e.html).toContain("support@dslrsnap.com");

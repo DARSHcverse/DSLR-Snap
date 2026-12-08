@@ -139,20 +139,50 @@ export const cancellationScheduled = (o: { endsAt: string | number }): RenderedE
     preheader: `You keep every feature until ${date(o.endsAt)}.`,
     heading: "Sorry to see you go",
     blocks: [
-      { p: `Your plan won't renew. You keep everything until **${date(o.endsAt)}**, then your booths switch to the free trial with a watermark. Your photos and settings stay on your computers.` },
+      { p: `Your plan won't renew. You keep everything until **${date(o.endsAt)}**, then guests can't start a session on your booths until you choose a plan again. Your photos and settings stay on your computers.` },
       { p: "Changed your mind? You can restart any time before then, and nothing is lost." },
       { button: "Keep my plan", url: `${base}/account/billing` },
       { note: `We'd love to know why you're leaving. Just reply to this email.` },
     ],
   });
 
+const askedFor: Block = { note: "You're getting this because someone asked DSLR Snap, on a booth computer, to remind this address before the free trial ends. We won't email about the trial again." };
+
+export const trialEnding = (o: { endsAt: number }): RenderedEmail =>
+  r({
+    subject: `Your DSLR Snap free trial ends on ${date(o.endsAt)}`,
+    preheader: "Choose a plan to keep the booth running without a watermark.",
+    heading: "Your free trial ends soon",
+    blocks: [
+      { p: `The free trial on your booth computer ends on **${date(o.endsAt)}**. After that, guests can't start a session until you choose a plan.` },
+      { p: "Choosing a plan removes the watermark straight away and keeps everything you've set up: events, templates and photos." },
+      { button: "Choose a plan", url: `${base}/pricing` },
+      { p: "Then press Sign in under Account in the app (or the Upgrade button at the top of the operator menu)." },
+      askedFor,
+    ],
+  });
+
+export const trialEnded = (): RenderedEmail =>
+  r({
+    subject: "Your DSLR Snap free trial has ended",
+    preheader: "Your events and templates are safe. Choose a plan to start the booth again.",
+    heading: "Your free trial has ended",
+    blocks: [
+      { p: "Guests can't start a session on your booth any more, but nothing is lost: your events, templates and photos are safe on the computer." },
+      { p: "Choose a plan and sign in under Account in the app, and the booth is ready again in a minute, without a watermark." },
+      { button: "Choose a plan", url: `${base}/pricing` },
+      { note: "Need a few more days to test before an event? Reply to this email and tell us." },
+      askedFor,
+    ],
+  });
+
 export const planEnded = (): RenderedEmail =>
   r({
     subject: "Your DSLR Snap plan has ended",
-    preheader: "Your booths are back on the free trial.",
+    preheader: "Choose a plan to keep your booths running.",
     heading: "Your plan has ended",
     blocks: [
-      { p: "Your booths now run on the free trial: everything still works, with a small watermark on photos." },
+      { p: "Your booths have no plan now, so guests can't start a session until you choose one again." },
       { p: "Your events, templates and photos are safe on your computers. Pick a plan whenever you're ready." },
       { button: "Choose a plan", url: `${base}/account/billing?tab=plan` },
     ],
