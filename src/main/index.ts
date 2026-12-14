@@ -1,4 +1,4 @@
-import { app, BrowserWindow, dialog, ipcMain, powerSaveBlocker, safeStorage, screen, shell } from 'electron'
+import { app, BrowserWindow, dialog, ipcMain, Menu, powerSaveBlocker, safeStorage, screen, shell } from 'electron'
 import { execFile } from 'node:child_process'
 import { randomBytes, randomUUID } from 'node:crypto'
 import { existsSync, readFileSync } from 'node:fs'
@@ -955,7 +955,7 @@ function openStationScreen(): void {
     backgroundColor: '#0b0b0f',
     title: 'DSLR Snap · Your photos',
     // A plain web page from our own server: no preload, no Node, nothing of the app reachable.
-    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false }
+    webPreferences: { sandbox: true, contextIsolation: true, nodeIntegration: false, devTools: !app.isPackaged }
   })
   const url = `http://127.0.0.1:${remote.port}/s/${st.key}`
   stationWin.webContents.on('will-navigate', (e, to) => {
@@ -1004,6 +1004,9 @@ function createWindow(): void {
   // Installed builds take their icon from the .exe (resources/icon.ico); development shows the PNG.
   const devIcon = app.isPackaged ? undefined : join(app.getAppPath(), 'resources', 'icon.png')
   if (devIcon && process.platform === 'darwin') app.dock?.setIcon(devIcon)
+  // No hidden app menu on the kiosk (Alt would reveal Reload / Zoom / DevTools to guests).
+  // Windows only: on macOS the menu carries copy/paste for development.
+  if (app.isPackaged && process.platform !== 'darwin') Menu.setApplicationMenu(null)
   win = new BrowserWindow({
     width: 1280,
     height: 800,
@@ -1011,7 +1014,10 @@ function createWindow(): void {
     fullscreen: app.isPackaged, // kiosk-like on the Surface; windowed while developing
     autoHideMenuBar: true,
     backgroundColor: '#0b0b0f',
-    webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: false, contextIsolation: true, nodeIntegration: false }
+    // SECURITY 14 Dec 2026: devTools off in the installed app. The booth is a public kiosk:
+    // Alt shows the hidden menu → View → Toggle Developer Tools, and from DevTools a guest
+    // could call any booth:* IPC (export guest emails, delete events) without the operator PIN.
+    webPreferences: { preload: join(__dirname, '../preload/index.js'), sandbox: false, contextIsolation: true, nodeIntegration: false, devTools: !app.isPackaged }
   })
   win.webContents.session.setPermissionRequestHandler((wc, permission, done) => done(permission === 'media' && wc === win?.webContents))
   win.webContents.session.setPermissionCheckHandler((wc, permission) => permission === 'media' && wc === win?.webContents)
