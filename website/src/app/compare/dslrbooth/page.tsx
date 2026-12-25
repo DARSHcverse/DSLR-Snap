@@ -75,7 +75,8 @@ export default function CompareDslrBooth() {
       </ol>
       <p className="mt-5 text-muted">
         <Link href="/download" className="text-accent hover:underline">Download DSLR Snap free</Link> or{" "}
-        <Link href="/pricing" className="text-accent hover:underline">see pricing</Link>.
+        <Link href="/pricing" className="text-accent hover:underline">see pricing</Link>. Comparing more than two? Read{" "}
+        <Link href="/blog/photo-booth-software-cost" className="text-accent hover:underline">how much photo booth software costs</Link>.
       </p>
       <Faq title="Questions about switching" items={FAQ} />
       <p className="mt-10 text-sm text-muted">

@@ -1,3 +1,4 @@
+import { POSTS } from "@/lib/blog";
 import { FAQ, FEATURES, SOLUTIONS } from "@/lib/marketing";
 import { EXTRA_COMPUTER, MAX_DEVICES, PLANS } from "@/lib/plans";
 import { site, siteUrl } from "@/lib/site";
@@ -24,6 +25,7 @@ Pricing: ${plans}. Each plan covers ${MAX_DEVICES} booth computers; extra comput
 - [User guide](${siteUrl}/guide): setup, cameras, printers, templates, QR sharing, troubleshooting
 - [DSLR Snap vs dslrBooth (LumaBooth for Windows)](${siteUrl}/compare/dslrbooth): price comparison and switching
 ${SOLUTIONS.map((s) => `- [${s.title}](${siteUrl}/solutions/${s.slug}): ${s.description}`).join("\n")}
+${POSTS.map((p) => `- [${p.title}](${siteUrl}/blog/${p.slug}): ${p.description}`).join("\n")}
 
 ## Features
 
