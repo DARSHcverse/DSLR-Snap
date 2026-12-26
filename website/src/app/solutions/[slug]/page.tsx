@@ -64,6 +64,12 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
       <p className="mt-5 text-muted">
         Step-by-step setup is in the <Link href="/guide" className="text-accent hover:underline">user guide</Link>. Ready to try it?{" "}
         <Link href="/download" className="text-accent hover:underline">Download DSLR Snap free</Link>.
+        {s.post && (
+          <>
+            {" "}Still choosing? Read{" "}
+            <Link href={`/blog/${s.post.slug}`} className="text-accent hover:underline">{s.post.title}</Link>
+          </>
+        )}
       </p>
       <Faq items={s.faq} />
       <h2 className="mt-20 text-center font-display text-3xl font-bold tracking-[-0.02em]">Every booth type in one plan</h2>

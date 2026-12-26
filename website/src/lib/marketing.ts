@@ -117,9 +117,12 @@ export const SOLUTIONS: {
   /** "How it works", in the order an operator does it. */
   steps: string[];
   faq: { q: string; a: string }[];
+  /** A blog post that helps someone still choosing. */
+  post?: { slug: string; title: string };
 }[] = [
   {
     slug: "360-photo-booth-software",
+    post: { slug: "software-for-360-photo-booth", title: "What software do you need for a 360 photo booth?" },
     name: "360 photo booth",
     title: "360 Photo Booth Software for GoPro",
     description:
