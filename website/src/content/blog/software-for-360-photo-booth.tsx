@@ -45,7 +45,7 @@ export const softwareFor360PhotoBooth: Post = {
 
       <h2>Start with the camera you own</h2>
       <p>
-        The easiest expensive mistake is buying software that doesn&apos;t support your camera. These are the cameras each maker lists for 360, checked in December 2026.
+        The easiest expensive mistake is buying software that doesn&apos;t support your camera. These are the cameras each maker lists, checked in December 2026.
       </p>
       <div className="overflow-x-auto rounded-card border border-line">
         <table className="w-full min-w-[560px] text-left text-sm">
@@ -53,7 +53,7 @@ export const softwareFor360PhotoBooth: Post = {
             <tr>
               <th scope="col" className="p-4 font-semibold">Software</th>
               <th scope="col" className="p-4 font-semibold">Runs on</th>
-              <th scope="col" className="p-4 font-semibold">Cameras for 360</th>
+              <th scope="col" className="p-4 font-semibold">Cameras listed</th>
             </tr>
           </thead>
           <tbody className="divide-y divide-line">
@@ -68,7 +68,7 @@ export const softwareFor360PhotoBooth: Post = {
         </table>
       </div>
       <p>
-        Sources: <a href="https://dslrbooth.com/360" rel="noopener">LumaBooth 360</a>, <a href="https://touchpix.com/" rel="noopener">Touchpix</a> and our own <Link href="/solutions/360-photo-booth-software">360 booth page</Link>. Lists change with new models, so check yours before you pay.
+        Sources: <a href="https://dslrbooth.com/360" rel="noopener">LumaBooth 360</a>, <a href="https://touchpix.com/" rel="noopener">Touchpix</a> and our own <Link href="/solutions/360-photo-booth-software">360 booth page</Link>. Touchpix lists cameras for the whole app rather than for 360 alone, so ask before you buy it for a GoPro or DSLR. Lists change with new models too, so check yours before you pay.
       </p>
 
       <h2>GoPro or phone on the arm?</h2>
