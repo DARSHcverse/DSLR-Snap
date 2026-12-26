@@ -26,7 +26,7 @@ export const FEATURES: { icon: IconName; title: string; body: string }[] = [
   },
   {
     icon: "camera",
-    title: "360 booth with GoPro",
+    title: "360 booth with GoPro (beta)",
     body: "Plug in a GoPro HERO9–12 and it's found automatically. Each spin becomes a slow-motion portrait video with your overlay and music.",
   },
   {
@@ -73,7 +73,7 @@ export const FAQ = [
   },
   {
     q: "Which cameras does DSLR Snap support?",
-    a: "For photos, Canon DSLR and mirrorless cameras through Canon's official SDK, and Nikon Z-series mirrorless cameras (in beta) through Nikon's: Z 30, Z 50, Z fc, Z 5, Z 6, Z 7, Z 8, Z 9, Zf and their II/III versions. Nikon D-series DSLRs are coming next. Plug either in and DSLR Snap finds it. For 360 videos, a GoPro HERO9 to HERO12; for the video guestbook, any USB webcam. Sony is on the roadmap.",
+    a: "For photos, Canon DSLR and mirrorless cameras through Canon's official SDK, and Nikon Z-series mirrorless cameras (in beta) through Nikon's: Z 30, Z 50, Z fc, Z 5, Z 6, Z 7, Z 8, Z 9, Zf and their II/III versions. Nikon D-series DSLRs are coming next. Plug either in and DSLR Snap finds it. For 360 videos, a GoPro HERO9 to HERO12 (in beta); for the video guestbook, any USB webcam. Sony is on the roadmap.",
   },
   {
     q: "Which printers work?",
@@ -89,7 +89,7 @@ export const FAQ = [
   },
   {
     q: "Does it do 360 videos?",
-    a: "Yes. Plug a GoPro HERO9–12 into the booth computer by USB. DSLR Snap finds it, records each spin at 120 or 240 fps and makes a slow-motion portrait video with your overlay frame and music. Start spins from the screen, your phone or a foot pedal.",
+    a: "Yes, in beta. Plug a GoPro HERO9–12 into the booth computer by USB. DSLR Snap finds it, records each spin at 120 or 240 fps and makes a slow-motion portrait video with your overlay frame and music. Start spins from the screen, your phone or a foot pedal. Test it with your own GoPro in the free trial before you take a paid 360 booking.",
   },
   {
     q: "What computer do I need?",
@@ -113,6 +113,8 @@ export const SOLUTIONS: {
   description: string;
   intro: string;
   points: { title: string; body: string }[];
+  /** Shown above the points when a booth type is not finished yet. */
+  notice?: string;
   hardware: string;
   /** "How it works", in the order an operator does it. */
   steps: string[];
@@ -123,7 +125,7 @@ export const SOLUTIONS: {
     name: "360 photo booth",
     title: "360 Photo Booth Software for GoPro",
     description:
-      "360 photo booth software for Windows: automatic GoPro HERO9–12 connection, 120/240 fps slow motion, speed ramps, overlays, music and QR sharing.",
+      "360 photo booth software for Windows, in beta: GoPro HERO9–12 by USB, 120/240 fps slow motion, speed ramps, overlays, music and QR sharing.",
     intro: "Plug a GoPro into the booth computer, step on the platform, spin. DSLR Snap does the rest: slow motion, your branding, music, and a QR code before the guest steps off.",
     points: [
       { title: "Finds the GoPro by itself", body: "HERO9 to HERO12 over USB, no pairing and no GoPro app. Unplug and replug and it reconnects." },
@@ -131,6 +133,7 @@ export const SOLUTIONS: {
       { title: "Your overlay and music", body: "Add the event's frame and a track once; every video gets them, with the music fading out at the end." },
       { title: "Start it your way", body: "Tap Start, press a foot pedal, or start the spin from your phone while you work the arm." },
     ],
+    notice: "The 360 booth is still being tested. Please test it with your own GoPro in the free trial before you take a paid 360 booking.",
     hardware: "A Surface Pro or other Windows touch device, a 360 spinner platform and a GoPro HERO9–12 on a USB cable.",
     steps: [
       "Plug the GoPro into the booth computer by USB. DSLR Snap finds it and shows a green tick on Home.",
@@ -138,9 +141,9 @@ export const SOLUTIONS: {
       "Guests step on the platform. Start the spin from the screen, a foot pedal or your phone, and each guest scans a QR code for their video.",
     ],
     faq: [
-      { q: "Which GoPro models work for 360 videos?", a: "GoPro HERO9, HERO10, HERO11 and HERO12, connected by USB. There's no pairing and no GoPro app; DSLR Snap finds the camera by itself and reconnects if the cable is unplugged." },
+      { q: "Which GoPro models work for 360 videos?", a: "The 360 booth is in beta and made for the GoPro HERO9, HERO10, HERO11 and HERO12, connected by USB. There's no pairing and no GoPro app; DSLR Snap finds the camera by itself and reconnects if the cable is unplugged." },
       { q: "Do I need internet for a 360 booth?", a: "No. Recording, slow motion, overlays and music all happen on the booth computer. Internet is only needed to upload videos for QR sharing, and uploads wait until there's a connection." },
-      { q: "Is the 360 booth included in the plan?", a: "Yes. Every booth type, including 360, is in the one plan. Try it free first: every feature works in the trial, with a small watermark." },
+      { q: "Is the 360 booth included in the plan?", a: "Yes. Every booth type, including 360 (in beta), is in the one plan. Try it free first: every feature works in the trial, with a small watermark." },
     ],
   },
   {

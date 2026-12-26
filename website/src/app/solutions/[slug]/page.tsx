@@ -38,6 +38,11 @@ export default async function SolutionPage({ params }: PageProps<"/solutions/[sl
           offers: { "@type": "Offer", price: "0", priceCurrency: "USD", description: "14-day free trial with a watermark" },
         }}
       />
+      {s.notice && (
+        <p className="mb-8 rounded-card border border-accent bg-surface p-5">
+          <strong>Beta:</strong> {s.notice}
+        </p>
+      )}
       <div className="grid gap-4 sm:grid-cols-2">
         {s.points.map((p) => (
           <div key={p.title} className="flex gap-4 rounded-card border border-line bg-surface p-6">

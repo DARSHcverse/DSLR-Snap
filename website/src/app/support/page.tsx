@@ -33,7 +33,7 @@ const GUIDES: { title: string; steps: string[] }[] = [
     ],
   },
   {
-    title: "360 booth with a GoPro",
+    title: "360 booth with a GoPro (beta)",
     steps: [
       "Use a GoPro HERO9–12 with a memory card, updated firmware and charging.",
       "Plug it in by USB and switch it on; it's found within a few seconds. If not, set the GoPro's USB connection to GoPro Connect (not MTP).",

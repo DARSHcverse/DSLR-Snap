@@ -115,7 +115,7 @@ export default function Home() {
                 Turn your DSLR into a <span className="text-accent">photo booth</span> guests line up for.
               </h1>
               <p className="mx-auto mt-6 max-w-xl text-lg text-pretty text-muted lg:mx-0">
-                DSLR photo booth, glam B&amp;W, green screen and AI backgrounds, 360 with GoPro and a video
+                DSLR photo booth, glam B&amp;W, green screen and AI backgrounds, 360 with GoPro (beta) and a video
                 guestbook, in one app for Surface Pro and Windows touch devices. Prints, GIFs and QR downloads, and it keeps going when the
                 venue <span className="whitespace-nowrap">Wi-Fi</span> drops.
               </p>
@@ -135,7 +135,7 @@ export default function Home() {
                 </a>
               </div>
               <ul className="mt-8 flex flex-wrap justify-center gap-x-6 gap-y-2 text-sm text-muted lg:justify-start">
-                {["Canon DSLR", "GoPro 360", "DNP printing", "Works offline"].map((item) => (
+                {["Canon DSLR", "GoPro 360 (beta)", "DNP printing", "Works offline"].map((item) => (
                   <li key={item} className="flex items-center gap-1.5">
                     <Icon name="check" className="size-4 text-ok" />
                     {item}

@@ -84,7 +84,7 @@ export default async function DownloadPage() {
       <ul className="mt-4 grid gap-3 sm:grid-cols-2">
         {[
           "A Windows 10 or 11 device: Surface Pro, Windows tablet, all-in-one touch PC or laptop. A touch screen works best.",
-          "A Canon camera, or a Nikon Z (beta), connected by USB. Or a GoPro HERO9–12 for 360, or any webcam for the video guestbook.",
+          "A Canon camera, or a Nikon Z (beta), connected by USB. Or a GoPro HERO9–12 for 360 (beta), or any webcam for the video guestbook.",
           "A DNP dye-sub printer such as the DS-RX1HS for 4×6 prints and 2×6 strips (optional).",
           "Internet only for QR downloads and your licence check; the booth itself works offline.",
         ].map((t) => (

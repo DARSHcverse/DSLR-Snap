@@ -19,7 +19,7 @@ export const photoBoothSoftwareCost: Post = {
   description:
     "Photo booth software for Windows costs about $170 to $200 a year, or $199 to $349 once. Real prices compared, with three-year totals and the extras to check.",
   published: "2026-12-25",
-  updated: "2026-12-25",
+  updated: "2026-12-26",
   intro:
     "For a Windows booth with a proper camera, expect to pay about $170 to $200 a year for a subscription, or $199 to $349 once for a licence you keep. Which is cheaper depends on how long you run the booth and what you need besides taking photos.",
   body: (
@@ -74,7 +74,7 @@ export const photoBoothSoftwareCost: Post = {
         <li><strong>Computers.</strong> A second booth, or a spare laptop for emergencies, may need its own licence. DSLR Snap and LumaBooth both cover two. With us, each extra computer is {EXTRA_COMPUTER.yearly}.</li>
         <li><strong>QR downloads.</strong> If guests expect the photo on their phone, check that the online gallery is included, and what the bigger gallery plans cost.</li>
         <li><strong>Charges per photo.</strong> AI features often cost money each time. LumaBooth, for example, lists AI portraits at $0.10 each after the first 20. AI background removal in DSLR Snap runs on your own computer, so it has no charge per photo.</li>
-        <li><strong>Booth types.</strong> Check whether green screen, 360 video and the video guestbook are in the plan you&apos;re looking at. If you offer <Link href="/solutions/360-photo-booth-software">360 spins</Link> as well as prints, one plan for both saves paying twice.</li>
+        <li><strong>Booth types.</strong> Check whether green screen, 360 video and the video guestbook are in the plan you&apos;re looking at. If you offer <Link href="/solutions/360-photo-booth-software">360 spins</Link> (in beta) as well as prints, one plan for both saves paying twice.</li>
         <li><strong>Updates and support.</strong> Find out how long they last and what renewing costs.</li>
       </ul>
 

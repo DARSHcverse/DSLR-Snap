@@ -172,7 +172,7 @@ const SECTIONS: { id: string; title: string; body: ReactNode }[] = [
     title: "9. 360, video guestbook and effects",
     body: (
       <ul>
-        <li><strong>360 booth</strong>: plug a GoPro HERO9–12 in by USB and switch it on; it&apos;s found within seconds. Choose booth type 360 and the spin time; DSLR Snap makes the slow-motion video with your overlay and music.</li>
+        <li><strong>360 booth (beta)</strong>: plug a GoPro HERO9–12 in by USB and switch it on; it&apos;s found within seconds. Choose booth type 360 and the spin time; DSLR Snap makes the slow-motion video with your overlay and music.</li>
         <li><strong>Video guestbook</strong>: choose your webcam and microphone under Printer &amp; devices → Video guestbook.</li>
         <li><strong>Green screen and AI backgrounds</strong>: choose a background in the event; test with your real lighting first.</li>
         <li><strong>GIFs and boomerangs</strong>: a GIF is made from each session&apos;s photos; tick <strong>Boomerang</strong> in the event for a looping clip too.</li>
