@@ -8,7 +8,7 @@ import { FEATURES, SOLUTIONS } from "@/lib/marketing";
 export const metadata: Metadata = pageMetadata({
   title: "Photo Booth Software Features",
   description:
-    "Everything in DSLR Snap: DSLR photos and prints, glam B&W, green screen and AI backgrounds, 360 with GoPro, video guestbook, boomerangs and QR sharing.",
+    "Everything in DSLR Snap: DSLR photos and prints, glam B&W, green screen and AI backgrounds, 360 with GoPro (beta), video guestbook, boomerangs and QR sharing.",
   path: "/features",
 });
 

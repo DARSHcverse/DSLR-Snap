@@ -3,10 +3,12 @@ import type { IconName } from "@/components/Icon";
 // Marketing copy shared by the homepage, /features and the solution pages. Keep it true to the app:
 // everything listed here is built.
 
-export const FEATURES: { icon: IconName; title: string; body: string }[] = [
+/** `more` is the solution page that covers the feature in full; the homepage card links to it. */
+export const FEATURES: { icon: IconName; title: string; body: string; more?: { slug: string; label: string } }[] = [
   {
     icon: "camera",
     title: "Real DSLR quality",
+    more: { slug: "dslr-photo-booth-software", label: "DSLR photo booth software" },
     body: "Live view on screen, a countdown, then a proper shot from your Canon or Nikon. Set ISO, aperture, shutter and white balance, take test shots, and save it all per event.",
   },
   {
@@ -17,21 +19,25 @@ export const FEATURES: { icon: IconName; title: string; body: string }[] = [
   {
     icon: "sliders",
     title: "Glam B&W and filters",
+    more: { slug: "glam-booth-software", label: "Glam booth software" },
     body: "Hollywood black and white with adjustable skin smoothing, plus Classic B&W, Warm and Vintage. Guests can get the colour version too.",
   },
   {
     icon: "images",
     title: "Green screen and AI backgrounds",
+    more: { slug: "green-screen-photo-booth-software", label: "Green screen software" },
     body: "Swap the backdrop for a client's branded background, with a green screen or with AI and no backdrop at all. Guests see it live and pick their favourite.",
   },
   {
     icon: "camera",
     title: "360 booth with GoPro (beta)",
+    more: { slug: "360-photo-booth-software", label: "360 photo booth software" },
     body: "Plug in a GoPro HERO9–12 and it's found automatically. Each spin becomes a slow-motion portrait video with your overlay and music.",
   },
   {
     icon: "qr",
     title: "Video guestbook",
+    more: { slug: "video-guestbook-software", label: "Video guestbook software" },
     body: "Guests record a message for the couple with a webcam. Saved as MP4, shared by QR, and collected in one gallery for the host.",
   },
   {

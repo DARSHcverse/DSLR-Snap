@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { BoothScreen } from "@/components/BoothScreen";
 import { Footer } from "@/components/Footer";
 import { Header } from "@/components/Header";
@@ -162,6 +163,11 @@ export default function Home() {
                 </span>
                 <h3 className="mt-5 text-lg font-semibold">{f.title}</h3>
                 <p className="mt-2 leading-relaxed text-muted">{f.body}</p>
+                {f.more && (
+                  <Link href={`/solutions/${f.more.slug}`} className="mt-2 inline-flex min-h-11 items-center gap-1.5 font-semibold text-accent hover:underline">
+                    {f.more.label} <Icon name="arrow" className="size-4" />
+                  </Link>
+                )}
               </div>
             ))}
           </div>

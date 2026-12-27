@@ -2,7 +2,7 @@ export const site = {
   name: "DSLR Snap",
   title: "DSLR Snap – Photo Booth Software for Windows",
   description:
-    "Photo booth software for Windows and Surface Pro: Canon and Nikon DSLR, prints, glam B&W, green screen, 360 with GoPro, video guestbook and QR sharing.",
+    "Photo booth software for Windows and Surface Pro: Canon and Nikon DSLR, prints, glam B&W, green screen, 360 with GoPro (beta), video guestbook and QR sharing.",
   /** Where early-access requests and support mail go. TODO(business): confirm the inbox exists. */
   contactEmail: "hello@dslrsnap.com",
   supportEmail: "support@dslrsnap.com",
@@ -49,7 +49,7 @@ export const productionUrl = "https://dslrsnap.com";
 export const siteUrl = process.env.VERCEL ? productionUrl : "http://localhost:3000";
 
 /** When the marketing copy last changed: the sitemap's lastmod. Bump it with real content changes. */
-export const contentUpdated = "2026-11-10";
+export const contentUpdated = "2026-12-27";
 
 export const earlyAccessHref = `mailto:${site.contactEmail}?subject=${encodeURIComponent(
   "DSLR Snap early access",
