@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { cut2x6PhotoStripsDnp } from "../content/blog/cut-2x6-photo-strips-dnp";
 import { photoBoothSoftwareCost } from "../content/blog/photo-booth-software-cost";
 
 export type Post = {
@@ -15,7 +16,7 @@ export type Post = {
 };
 
 /** Every post, newest first. Add one by writing it in src/content/blog and listing it here. */
-export const POSTS: Post[] = [photoBoothSoftwareCost].sort((a, b) => b.published.localeCompare(a.published));
+export const POSTS: Post[] = [cut2x6PhotoStripsDnp, photoBoothSoftwareCost].sort((a, b) => b.published.localeCompare(a.published));
 
 export const postDate = (iso: string) =>
   new Date(`${iso}T00:00:00Z`).toLocaleDateString("en-GB", { day: "numeric", month: "long", year: "numeric", timeZone: "UTC" });
